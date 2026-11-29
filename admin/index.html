@@ -1851,15 +1851,20 @@
             return;
           }
 
-          // Merge server orders without reverting recently updated local orders!
+          // Merge server orders without reverting recently updated local orders & deduplicate by ID
           const curTime = Date.now();
-          const merged = serverOrders.map(so => {
+          const seenIds = new Set();
+          const merged = [];
+          for (const so of serverOrders) {
+            if (!so || !so.id || seenIds.has(so.id)) continue;
+            seenIds.add(so.id);
             const local = orders.find(lo => lo.id === so.id);
             if (local && local._localUpdated && (curTime - local._localUpdated < 15000)) {
-              return { ...so, status: local.status, cancelReason: local.cancelReason || so.cancelReason, _localUpdated: local._localUpdated };
+              merged.push({ ...so, status: local.status, cancelReason: local.cancelReason || so.cancelReason, _localUpdated: local._localUpdated });
+            } else {
+              merged.push(so);
             }
-            return so;
-          });
+          }
 
           // Check if truly new pending orders arrived to sound notification
           const existingIds = new Set(orders.map(o => o.id));

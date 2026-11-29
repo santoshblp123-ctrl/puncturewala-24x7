@@ -3126,9 +3126,18 @@
     }
 
     let pendingBookingPayload = null;
+    let isSubmittingBooking = false;
 
     function openBookingPreconfirmModal(data) {
+      if (data && !data.clientRequestId) {
+        data.clientRequestId = 'REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      }
       pendingBookingPayload = data;
+      const finalBtn = document.getElementById('btn-confirm-final-order');
+      if (finalBtn) {
+        finalBtn.disabled = false;
+        finalBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
       const modal = document.getElementById('modal-booking-preconfirm');
       const amountEl = document.getElementById('preconfirm-amount');
       const nameEl = document.getElementById('preconfirm-cust-name');
@@ -3194,6 +3203,12 @@
     }
 
     function confirmBooking() {
+      if (isSubmittingBooking) {
+        if (typeof showToast === 'function') {
+          showToast(currentLang === 'en' ? 'Please wait, sending your booking...' : '⏳ कृपया प्रतीक्षा करें, बुकिंग भेजी जा रही है...', 'info');
+        }
+        return;
+      }
       const fareInfo = recalculateFare();
       const etaMin   = Math.round(currentDistanceKm * 2.5) + (isVanBusy && !isFastService ? busyMinutesLeft : 0);
       const address  = document.getElementById('current-address').innerText;
@@ -3253,6 +3268,8 @@
     }
 
     function executeFinalBooking() {
+      if (isSubmittingBooking) return;
+
       // If user typed in name input without clicking pen again, save it
       const nameInput = document.getElementById('preconfirm-cust-name-input');
       if (nameInput && !nameInput.classList.contains('hidden') && nameInput.value.trim()) {
@@ -3264,15 +3281,26 @@
         currentUser = user;
       }
 
-      closeBookingPreconfirmModal();
-
       if (!isAppOnline) {
+        closeBookingPreconfirmModal();
         applyAppOnlineStatus(false, currentOfflineReason);
         return;
       }
 
-      if (!pendingBookingPayload) return;
-      const { custName, custPhone, vehicleModel, vehicleNum, fareInfo, etaMin, address } = pendingBookingPayload;
+      const activePayload = pendingBookingPayload;
+      if (!activePayload) return;
+
+      // Consume pending payload immediately & lock confirm button so rapid double-clicks cannot duplicate requests
+      pendingBookingPayload = null;
+      isSubmittingBooking = true;
+      const finalBtn = document.getElementById('btn-confirm-final-order');
+      if (finalBtn) {
+        finalBtn.disabled = true;
+        finalBtn.classList.add('opacity-60', 'cursor-not-allowed');
+      }
+      closeBookingPreconfirmModal();
+
+      const { custName, custPhone, vehicleModel, vehicleNum, fareInfo, etaMin, address, clientRequestId } = activePayload;
 
       // Show confirmation UI immediately (optimistic)
       function populateConfirmScreen(orderId, otp) {
@@ -3318,6 +3346,7 @@
       // Send to server with GPS
       function sendToServer(lat, lng) {
         const payload = {
+          clientRequestId: clientRequestId || ('REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)),
           customer:      custName,
           phone:         custPhone,
           service:       `${SERVICE_PRICES[selectedServiceType].name} (${selectedVehicle.toUpperCase()})`,
@@ -3389,6 +3418,14 @@
             status: 'pending',
             ...payload
           });
+        })
+        .finally(() => {
+          isSubmittingBooking = false;
+          const btn = document.getElementById('btn-confirm-final-order');
+          if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'cursor-not-allowed');
+          }
         });
       }
 
@@ -3599,6 +3636,14 @@
             if (data && data.error && (data.error === 'Order not found' || data.error.includes('not found'))) {
               if (window.trackPollInterval) clearInterval(window.trackPollInterval);
               if (trackSSE) { try { trackSSE.close(); } catch(e){} }
+              currentOrderId = null;
+              generatedOrderId = null;
+              isOrderActiveOnSite = false;
+              try {
+                localStorage.removeItem('pw_active_order_id');
+                localStorage.removeItem('pw_active_order_lat');
+                localStorage.removeItem('pw_active_order_lng');
+              } catch(e) {}
               showToast('ℹ️ बुकिंग समाप्त या हटा दी गई है।', 'info');
               navigateTo('screen-home');
               return;

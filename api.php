@@ -198,6 +198,36 @@ if ($route === 'book' && $method === 'POST') {
         $reason = !empty($vs['offlineReason']) ? $vs['offlineReason'] : 'ऐप अभी एडमिन द्वारा ऑफलाइन (बंद) की गई है।';
         jsonResponse(['success' => false, 'offline' => true, 'error' => $reason], 503);
     }
+
+    $orders = getOrders();
+    $reqClientId = trim((string)($body['clientRequestId'] ?? ''));
+    $reqPhoneClean = substr(preg_replace('/\D+/', '', (string)($body['phone'] ?? '')), -10);
+    $reqVehClean = preg_replace('/[^A-Z0-9]+/', '', strtoupper((string)($body['vehicleNumber'] ?? '')));
+    $reqCustClean = strtolower(trim((string)($body['customer'] ?? '')));
+    $reqServiceClean = trim((string)($body['service'] ?? ''));
+    $nowMs = time() * 1000;
+
+    foreach ($orders as $eo) {
+        if ($reqClientId !== '' && !empty($eo['clientRequestId']) && $eo['clientRequestId'] === $reqClientId) {
+            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $eo['otp'], 'order' => $eo], 200);
+        }
+        $st = $eo['status'] ?? '';
+        if ($st === 'done' || $st === 'cancelled') continue;
+        $ageMs = $nowMs - (int)($eo['timestamp'] ?? 0);
+        if ($ageMs < 0 || $ageMs > 120000) continue;
+        $oPhoneClean = substr(preg_replace('/\D+/', '', (string)($eo['phone'] ?? '')), -10);
+        $oVehClean = preg_replace('/[^A-Z0-9]+/', '', strtoupper((string)($eo['vehicleNumber'] ?? '')));
+        $oServiceClean = trim((string)($eo['service'] ?? ''));
+        $oCustClean = strtolower(trim((string)($eo['customer'] ?? '')));
+        $samePhone = (strlen($reqPhoneClean) === 10 && $oPhoneClean === $reqPhoneClean);
+        if ($samePhone && (($reqVehClean !== '' && $oVehClean === $reqVehClean) || ($ageMs <= 60000 && $reqServiceClean !== '' && $oServiceClean === $reqServiceClean))) {
+            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $eo['otp'], 'order' => $eo], 200);
+        }
+        if ($ageMs <= 45000 && $reqCustClean !== '' && $oCustClean === $reqCustClean && $reqVehClean !== '' && $oVehClean === $reqVehClean && $reqServiceClean === $oServiceClean) {
+            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $eo['otp'], 'order' => $eo], 200);
+        }
+    }
+
     $counter = ($state['orderCounter'] ?? 1000) + 1;
     $state['orderCounter'] = $counter;
     saveState($state);
@@ -206,8 +236,9 @@ if ($route === 'book' && $method === 'POST') {
     $otp = (string)rand(1000, 9999);
 
     $order = [
-        'id'            => $orderId,
-        'otp'           => $otp,
+        'id'              => $orderId,
+        'otp'             => $otp,
+        'clientRequestId' => $reqClientId !== '' ? $reqClientId : null,
         'customer'      => $body['customer'] ?? 'अज्ञात ग्राहक',
         'phone'         => $body['phone'] ?? 'N/A',
         'service'       => $body['service'] ?? 'पंचर रिपेयर',
@@ -227,7 +258,6 @@ if ($route === 'book' && $method === 'POST') {
         'otpVerified'   => false
     ];
 
-    $orders = getOrders();
     array_unshift($orders, $order);
     saveOrders($orders);
 

@@ -274,6 +274,39 @@ const server = http.createServer(async (req, res) => {
       }, 503);
     }
     const body = await readBody(req);
+    const reqClientId = String(body.clientRequestId || '').trim();
+    const reqPhoneClean = String(body.phone || '').replace(/\D/g, '').slice(-10);
+    const reqVehClean = String(body.vehicleNumber || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const reqCustClean = String(body.customer || '').trim().toLowerCase();
+    const reqServiceClean = String(body.service || '').trim();
+    const nowTs = Date.now();
+
+    const existingDup = orders.find(o => {
+      if (reqClientId && o.clientRequestId && o.clientRequestId === reqClientId) {
+        return true;
+      }
+      if (!o || o.status === 'done' || o.status === 'cancelled') return false;
+      const ageMs = nowTs - (Number(o.timestamp) || 0);
+      if (ageMs < 0 || ageMs > 120000) return false;
+      const oPhoneClean = String(o.phone || '').replace(/\D/g, '').slice(-10);
+      const oVehClean = String(o.vehicleNumber || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const oServiceClean = String(o.service || '').trim();
+      const oCustClean = String(o.customer || '').trim().toLowerCase();
+      if (reqPhoneClean.length === 10 && oPhoneClean === reqPhoneClean) {
+        if (reqVehClean && oVehClean === reqVehClean) return true;
+        if (ageMs <= 60000 && reqServiceClean && oServiceClean === reqServiceClean) return true;
+      }
+      if (ageMs <= 45000 && reqCustClean && oCustClean === reqCustClean && reqVehClean && oVehClean === reqVehClean && reqServiceClean === oServiceClean) {
+        return true;
+      }
+      return false;
+    });
+
+    if (existingDup) {
+      console.log(`[DUPLICATE ORDER PREVENTED] Returning existing ${existingDup.id} (reqId=${reqClientId || 'none'})`);
+      return json(res, { success: true, duplicate: true, orderId: existingDup.id, order: existingDup, otp: existingDup.otp });
+    }
+
     const orderId = genOrderId();
     const otp = String(Math.floor(1000 + Math.random() * 9000));
     otpStore[orderId] = { otp, verified: false, createdAt: Date.now() };
@@ -281,6 +314,7 @@ const server = http.createServer(async (req, res) => {
     const order = {
       id:          orderId,
       otp:         otp,
+      clientRequestId: reqClientId || undefined,
       customer:    body.customer    || 'अज्ञात ग्राहक',
       phone:       body.phone       || 'N/A',
       service:       body.service       || 'पंचर रिपेयर',
