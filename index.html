@@ -1250,25 +1250,30 @@
     </main>
 
     <!-- Bottom Navigation Bar -->
-    <nav class="shrink-0 bg-white border-t border-slate-200 px-4 py-2 flex justify-around items-center z-40">
-      <button onclick="navigateTo('screen-home')" id="nav-btn-home" class="flex flex-col items-center gap-1 text-amber-500 font-bold transition">
+    <nav class="shrink-0 bg-white border-t border-slate-200 px-1.5 py-2 flex justify-around items-center z-40">
+      <button onclick="navigateTo('screen-home')" id="nav-btn-home" class="flex-1 flex flex-col items-center gap-1 text-amber-500 font-bold transition px-1">
         <i class="fa-solid fa-map-location-dot text-lg"></i>
-        <span data-i18n="nav_home" class="text-[10px]">मैप / बुकिंग</span>
+        <span data-i18n="nav_home" class="text-[9.5px] sm:text-[10px] whitespace-nowrap">मैप / बुकिंग</span>
       </button>
 
-      <button onclick="navigateTo('screen-store')" id="nav-btn-store" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition">
+      <button onclick="navigateTo('screen-store')" id="nav-btn-store" class="flex-1 flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition px-1">
         <i class="fa-solid fa-truck-ramp-box text-lg"></i>
-        <span data-i18n="nav_store" class="text-[10px]">टायर स्टोर</span>
+        <span data-i18n="nav_store" class="text-[9.5px] sm:text-[10px] whitespace-nowrap">टायर स्टोर</span>
       </button>
 
-      <button onclick="navigateTo('screen-rates')" id="nav-btn-rates" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition">
+      <button onclick="openBookingHistoryModal()" id="nav-btn-history" class="flex-1 flex flex-col items-center gap-1 text-slate-500 hover:text-amber-600 transition px-1 relative">
+        <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+        <span data-i18n="nav_history" class="text-[9.5px] sm:text-[10px] whitespace-nowrap">ऑर्डर हिस्ट्री</span>
+      </button>
+
+      <button onclick="navigateTo('screen-rates')" id="nav-btn-rates" class="flex-1 flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition px-1">
         <i class="fa-solid fa-receipt text-lg"></i>
-        <span data-i18n="nav_rates" class="text-[10px]">रेट कार्ड</span>
+        <span data-i18n="nav_rates" class="text-[9.5px] sm:text-[10px] whitespace-nowrap">रेट कार्ड</span>
       </button>
 
-      <button onclick="openHelpModal()" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition">
+      <button onclick="openHelpModal()" class="flex-1 flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition px-1">
         <i class="fa-solid fa-phone-volume text-lg text-emerald-600"></i>
-        <span data-i18n="nav_helpline" class="text-[10px]">हेल्पलाइन</span>
+        <span data-i18n="nav_helpline" class="text-[9.5px] sm:text-[10px] whitespace-nowrap">हेल्पलाइन</span>
       </button>
     </nav>
 
@@ -1365,9 +1370,20 @@
               <p data-i18n="history_subtitle" class="text-[10px] text-slate-500 font-medium">आपके पिछले सभी पंचर व सर्विस ऑर्डर</p>
             </div>
           </div>
-          <button onclick="closeBookingHistoryModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-300 flex items-center justify-center text-slate-600 text-xs transition">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="syncBookingHistoryFromServer(true)" title="ताज़ा करें" class="w-8 h-8 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center text-amber-700 text-xs transition cursor-pointer">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
+            <button onclick="closeBookingHistoryModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-300 flex items-center justify-center text-slate-600 text-xs transition cursor-pointer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+        <div class="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto text-[11px] font-bold">
+          <button type="button" onclick="setHistoryFilter('all')" id="hist-filter-all" class="px-3 py-1 rounded-full bg-slate-900 text-white shadow-xs whitespace-nowrap cursor-pointer">सभी</button>
+          <button type="button" onclick="setHistoryFilter('live')" id="hist-filter-live" class="px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 whitespace-nowrap cursor-pointer">🔴 लाइव / चालू</button>
+          <button type="button" onclick="setHistoryFilter('done')" id="hist-filter-done" class="px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 whitespace-nowrap cursor-pointer">✅ पूर्ण</button>
+          <button type="button" onclick="setHistoryFilter('cancelled')" id="hist-filter-cancelled" class="px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 whitespace-nowrap cursor-pointer">❌ रद्द</button>
         </div>
         <div id="history-orders-list" class="flex-1 overflow-y-auto p-4 space-y-3">
           <!-- Populated dynamically via JS -->
@@ -1779,8 +1795,9 @@
         book_van_btn: 'वैन अभी बुक करें (Book Van Now)',
 
         // Bottom Navigation
-        nav_home: 'मैप / बुकिंग',
+        nav_home: 'बुकिंग',
         nav_store: 'टायर स्टोर',
+        nav_history: 'ऑर्डर हिस्ट्री',
         nav_rates: 'रेट कार्ड',
         nav_helpline: 'हेल्पलाइन',
 
@@ -1949,10 +1966,11 @@
         book_van_btn: 'Book Van Now',
 
         // Bottom Navigation
-        nav_home: 'Map / Booking',
-        nav_store: 'Tyre Store',
-        nav_rates: 'Rate Card',
-        nav_helpline: 'Helpline',
+        nav_home: 'Book',
+        nav_store: 'Store',
+        nav_history: 'Orders',
+        nav_rates: 'Rates',
+        nav_helpline: 'Help',
 
         // Store Screen
         store_title: 'On-Van Tyre Store 🛒',
@@ -2513,10 +2531,27 @@
     // ══════════════════════════════════════════════
 
     // ── 1. BOOKING HISTORY ────────────────────────
+    let currentHistoryFilter = 'all';
+
+    function setHistoryFilter(filter) {
+      currentHistoryFilter = filter || 'all';
+      ['all', 'live', 'done', 'cancelled'].forEach(f => {
+        const btn = document.getElementById(`hist-filter-${f}`);
+        if (!btn) return;
+        if (f === currentHistoryFilter) {
+          btn.className = 'px-3 py-1 rounded-full bg-slate-900 text-white shadow-xs whitespace-nowrap cursor-pointer';
+        } else {
+          btn.className = 'px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 whitespace-nowrap cursor-pointer';
+        }
+      });
+      renderBookingHistory();
+    }
+
     function openBookingHistoryModal() {
       document.getElementById('user-menu-dropdown')?.classList.add('hidden');
       document.getElementById('modal-booking-history')?.classList.remove('hidden');
       renderBookingHistory();
+      syncBookingHistoryFromServer(false);
     }
 
     function closeBookingHistoryModal() {
@@ -2524,14 +2559,106 @@
     }
 
     function saveBookingToHistory(order) {
+      if (!order || !order.id) return;
       try {
         const hist = JSON.parse(localStorage.getItem('pw_booking_history') || '[]');
-        // Don't duplicate if already present
-        if (!hist.some(o => o.id === order.id)) {
-          hist.unshift(order);
+        const idx = hist.findIndex(o => o.id === order.id);
+        const entry = { timestamp: Date.now(), ...order };
+        if (idx === -1) {
+          hist.unshift(entry);
+        } else {
+          hist[idx] = { ...hist[idx], ...entry };
+        }
+        localStorage.setItem('pw_booking_history', JSON.stringify(hist.slice(0, 60)));
+      } catch (e) {}
+    }
+
+    function updateBookingHistoryStatus(orderId, status, extra = {}) {
+      if (!orderId || !status) return;
+      try {
+        const hist = JSON.parse(localStorage.getItem('pw_booking_history') || '[]');
+        const idx = hist.findIndex(o => o.id === orderId);
+        if (idx !== -1) {
+          hist[idx] = { ...hist[idx], status, ...extra };
           localStorage.setItem('pw_booking_history', JSON.stringify(hist));
+          const modal = document.getElementById('modal-booking-history');
+          if (modal && !modal.classList.contains('hidden')) {
+            renderBookingHistory();
+          }
         }
       } catch (e) {}
+    }
+
+    function syncBookingHistoryFromServer(manual = false) {
+      fetch(`${SERVER}/api/orders`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(serverOrders => {
+          if (!Array.isArray(serverOrders)) return;
+          let hist = [];
+          try { hist = JSON.parse(localStorage.getItem('pw_booking_history') || '[]'); } catch (e) {}
+          let userPhoneClean = '';
+          try {
+            const u = JSON.parse(localStorage.getItem('pw_user') || 'null');
+            if (u && u.phone) userPhoneClean = String(u.phone).replace(/\D/g, '').slice(-10);
+          } catch (e) {}
+
+          const histMap = new Map();
+          hist.forEach(o => { if (o && o.id) histMap.set(o.id, o); });
+
+          serverOrders.forEach(so => {
+            if (!so || !so.id) return;
+            const soPhoneClean = String(so.phone || '').replace(/\D/g, '').slice(-10);
+            const belongsToUser = histMap.has(so.id) || (userPhoneClean.length === 10 && soPhoneClean === userPhoneClean);
+            if (belongsToUser) {
+              const prev = histMap.get(so.id) || {};
+              histMap.set(so.id, { ...prev, ...so });
+            }
+          });
+
+          const merged = Array.from(histMap.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 60);
+          try { localStorage.setItem('pw_booking_history', JSON.stringify(merged)); } catch (e) {}
+          renderBookingHistory();
+          if (manual && typeof showToast === 'function') {
+            showToast(currentLang === 'en' ? '✅ Order history synced!' : '✅ ऑर्डर हिस्ट्री ताज़ा हो गई!', 'success');
+          }
+        })
+        .catch(() => {
+          if (manual && typeof showToast === 'function') {
+            showToast(currentLang === 'en' ? 'Unable to refresh right now.' : 'अभी सर्वर से जुड़ नहीं सके।', 'info');
+          }
+        });
+    }
+
+    function trackOrderFromHistory(orderId, lat, lng) {
+      closeBookingHistoryModal();
+      startCustomerTracking(orderId, lat || currentLat || 31.3325, lng || currentLng || 76.8780);
+      goToLiveTracking();
+    }
+
+    function rebookFromHistory(vehicleType, vehicleModel, vehicleNumber) {
+      closeBookingHistoryModal();
+      navigateTo('screen-home');
+      if (vehicleType && typeof setVehicle === 'function') setVehicle(vehicleType);
+      const modelInp = document.getElementById('vehicle-model-input');
+      const numInp = document.getElementById('vehicle-number-input');
+      if (modelInp && vehicleModel) modelInp.value = vehicleModel;
+      if (numInp && vehicleNumber && vehicleNumber !== 'नहीं बताया') numInp.value = vehicleNumber;
+      if (typeof showToast === 'function') {
+        showToast(currentLang === 'en' ? 'Vehicle details filled — tap Book Now!' : 'गाड़ी की जानकारी भर दी गई — अब बुक करें!', 'info');
+      }
+    }
+
+    function getHistoryStatusMeta(status) {
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      switch (status) {
+        case 'accepted':  return { cls: 'bg-blue-100 text-blue-800', label: isEn ? '👍 Accepted' : '👍 स्वीकार हुई' };
+        case 'onway':     return { cls: 'bg-indigo-100 text-indigo-800', label: isEn ? '🚐 On the Way' : '🚐 मैकेनिक आ रहे हैं' };
+        case 'arrived':   return { cls: 'bg-cyan-100 text-cyan-900', label: isEn ? '📍 Arrived (OTP)' : '📍 पहुँच गए (OTP)' };
+        case 'active':    return { cls: 'bg-emerald-100 text-emerald-800', label: isEn ? '🔧 Work Started' : '🔧 काम चालू है' };
+        case 'done':      return { cls: 'bg-emerald-100 text-emerald-800', label: isEn ? '✅ Completed' : '✅ काम पूरा' };
+        case 'cancelled': return { cls: 'bg-red-100 text-red-700', label: isEn ? '❌ Cancelled' : '❌ रद्द' };
+        default:          return { cls: 'bg-amber-100 text-amber-800', label: isEn ? '⏳ Pending' : '⏳ पेंडिंग' };
+      }
     }
 
     function renderBookingHistory() {
@@ -2543,19 +2670,28 @@
         hist = JSON.parse(localStorage.getItem('pw_booking_history') || '[]');
       } catch (e) {}
 
+      let filtered = hist;
+      if (currentHistoryFilter === 'live') {
+        filtered = hist.filter(o => o.status !== 'done' && o.status !== 'cancelled');
+      } else if (currentHistoryFilter === 'done') {
+        filtered = hist.filter(o => o.status === 'done');
+      } else if (currentHistoryFilter === 'cancelled') {
+        filtered = hist.filter(o => o.status === 'cancelled');
+      }
+
       // If empty, show friendly empty state
-      if (!hist.length) {
+      if (!filtered.length) {
         container.innerHTML = `
           <div class="text-center py-10 space-y-3">
             <div class="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 text-2xl mx-auto">
               <i class="fa-solid fa-receipt"></i>
             </div>
             <div>
-              <p class="font-bold text-sm text-slate-800">अभी तक कोई बुकिंग नहीं</p>
-              <p class="text-xs text-slate-400 mt-0.5">आपकी आने वाली सभी बुकिंग यहाँ सुरक्षित रहेंगी।</p>
+              <p class="font-bold text-sm text-slate-800">${currentHistoryFilter === 'all' ? 'अभी तक कोई बुकिंग नहीं' : 'इस फ़िल्टर में कोई ऑर्डर नहीं है'}</p>
+              <p class="text-xs text-slate-400 mt-0.5">आपकी सभी लाइव व पुरानी बुकिंग यहाँ सुरक्षित रहेंगी।</p>
             </div>
             <button onclick="closeBookingHistoryModal(); navigateTo('screen-home');"
-              class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition shadow">
+              class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs transition shadow cursor-pointer">
               अभी वैन बुक करें
             </button>
           </div>
@@ -2563,35 +2699,65 @@
         return;
       }
 
-      container.innerHTML = hist.map(o => `
+      container.innerHTML = filtered.map(o => {
+        const badge = getHistoryStatusMeta(o.status);
+        const isLiveOrder = o.status !== 'done' && o.status !== 'cancelled';
+        const safeVeh = String(o.vehicle || 'car').replace(/'/g, '');
+        const safeModel = String(o.vehicleModel || '').replace(/'/g, "\\'");
+        const safeNum = String(o.vehicleNumber || '').replace(/'/g, "\\'");
+        return `
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2 hover:border-amber-300 transition shadow-sm">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs font-black bg-slate-900 text-amber-400 px-2 py-0.5 rounded-lg">${o.id || 'PW-ORD'}</span>
               <span class="text-[10px] text-slate-500 font-semibold">${o.time || o.bookedAt || 'हालिया'}</span>
             </div>
-            <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-              ${o.status === 'done' ? '✅ पूर्ण' : o.status === 'active' ? '🚐 एक्टिव' : '⏳ पेंडिंग'}
+            <span class="text-[10px] ${badge.cls} font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
+              ${badge.label}
             </span>
           </div>
 
-          <div class="text-xs space-y-0.5">
+          <div class="text-xs space-y-1">
             <div class="flex justify-between font-bold text-slate-800">
               <span>${o.service || 'पंचर रिपेयर'}</span>
-              <span class="text-amber-800 text-sm font-black">₹${o.amount || 288}</span>
+              <span class="text-amber-800 text-sm font-black">₹${o.amount || 0}</span>
             </div>
-            <p class="text-[11px] text-slate-600 flex items-center gap-1">
+            <p class="text-[11px] text-slate-600 flex items-center gap-1 flex-wrap">
               <i class="fa-solid fa-car text-slate-400 text-[10px]"></i>
               <span>${(o.vehicle || 'CAR').toUpperCase()}${o.vehicleModel ? ` • ${o.vehicleModel}` : ''}</span>
-              ${o.vehicleNumber ? `<span class="bg-slate-200 px-1 py-0.2 rounded font-mono font-bold text-[10px]">${o.vehicleNumber}</span>` : ''}
+              ${o.vehicleNumber ? `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono font-bold text-[10px]">${o.vehicleNumber}</span>` : ''}
             </p>
             <p class="text-[10px] text-slate-400 truncate flex items-center gap-1">
               <i class="fa-solid fa-location-dot text-red-500 text-[9px]"></i>
               <span>${o.address || 'लोकेशन दर्ज'}</span>
             </p>
+            ${o.status === 'arrived' && o.otp ? `
+              <div class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-[11px]">
+                <span class="font-bold text-amber-900">🔐 सर्विस OTP:</span>
+                <span class="font-mono font-black text-amber-700 tracking-widest text-sm">${o.otp}</span>
+              </div>
+            ` : ''}
+            ${o.status === 'cancelled' && o.cancelReason ? `
+              <p class="text-[10px] text-red-600 font-semibold bg-red-50 border border-red-100 rounded-lg px-2 py-1">कारण: ${o.cancelReason}</p>
+            ` : ''}
+          </div>
+
+          <div class="pt-1 flex gap-2">
+            ${isLiveOrder ? `
+              <button type="button" onclick="trackOrderFromHistory('${o.id}', ${o.lat || 0}, ${o.lng || 0})"
+                class="flex-1 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold py-2 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-location-crosshairs"></i> लाइव ट्रैक करें
+              </button>
+            ` : `
+              <button type="button" onclick="rebookFromHistory('${safeVeh}', '${safeModel}', '${safeNum}')"
+                class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-rotate-right"></i> दोबारा बुक करें
+              </button>
+            `}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // ── 2. EDIT PROFILE ───────────────────────────
@@ -3487,6 +3653,7 @@
       }
 
       if (activeId) {
+        updateBookingHistoryStatus(activeId, 'cancelled', { cancelReason: 'ग्राहक द्वारा बुकिंग रद्द की गई' });
         fetch(`${SERVER}/api/order-status`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3650,6 +3817,7 @@
             }
             if (!data || !data.order) return;
             const o = data.order;
+            updateBookingHistoryStatus(o.id, o.status, { amount: o.amount, otp: o.otp, cancelReason: o.cancelReason });
             if (o.status === 'accepted' && !window.orderAcceptedNotified) {
               window.orderAcceptedNotified = true;
               triggerPushNotification(
