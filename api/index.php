@@ -279,6 +279,9 @@ if ($route === 'order-status' && $method === 'POST') {
         if ($o['id'] === ($body['id'] ?? '')) {
             $o['status'] = $body['status'] ?? $o['status'];
             if (!empty($body['reason'])) $o['cancelReason'] = $body['reason'];
+            if ($o['status'] === 'done' && empty($o['completedAt'])) {
+                $o['completedAt'] = time() * 1000;
+            }
             if ($o['status'] === 'pending' || $o['status'] === 'accepted') {
                 $o['otpVerified'] = false;
             }

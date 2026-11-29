@@ -349,6 +349,59 @@
 
 
 
+        <!-- 💰 Total Earnings Overview & Period Filter (Today / 7 Days / 1 Month / All) -->
+        <div id="admin-earnings-panel" class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 rounded-2xl p-4 sm:p-5 text-white shadow-lg border border-emerald-500/30 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center text-xl font-black shadow-md shadow-emerald-500/25 shrink-0">
+                <i class="fa-solid fa-indian-rupee-sign"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-black text-sm sm:text-base text-white">कुल कमाई (Total Earnings)</h3>
+                  <span id="earning-main-label" class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">कुल कमाई</span>
+                </div>
+                <div class="flex items-baseline gap-2.5 mt-0.5">
+                  <p id="earning-main-amount" class="text-2xl sm:text-3xl font-black text-emerald-400">₹0</p>
+                  <span id="earning-main-orders" class="text-xs text-slate-300 font-semibold">0 पूरे ऑर्डर</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Period Toggle Buttons -->
+            <div class="flex items-center gap-1.5 flex-wrap bg-slate-950/60 p-1 rounded-xl border border-slate-800">
+              <button type="button" id="earn-btn-today" onclick="setEarningRange('today')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">आज (Today)</button>
+              <button type="button" id="earn-btn-7d" onclick="setEarningRange('7d')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">7 दिन (7 Days)</button>
+              <button type="button" id="earn-btn-30d" onclick="setEarningRange('30d')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">1 महीना (1 Month)</button>
+              <button type="button" id="earn-btn-all" onclick="setEarningRange('all')" class="px-3 py-1.5 rounded-lg text-xs font-black bg-emerald-500 text-slate-950 shadow transition cursor-pointer">कुल (All)</button>
+            </div>
+          </div>
+
+          <!-- 4 Quick Breakdown Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button type="button" onclick="setEarningRange('today')" id="earn-card-today" class="text-left bg-slate-950/55 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-3 transition cursor-pointer">
+              <p class="text-[10px] font-bold text-slate-400">📅 आज की कमाई (Today)</p>
+              <p id="earn-today-val" class="text-base sm:text-lg font-black text-white mt-0.5">₹0</p>
+              <p id="earn-today-cnt" class="text-[10px] text-emerald-400 font-semibold">0 ऑर्डर</p>
+            </button>
+            <button type="button" onclick="setEarningRange('7d')" id="earn-card-7d" class="text-left bg-slate-950/55 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-3 transition cursor-pointer">
+              <p class="text-[10px] font-bold text-slate-400">📆 पिछले 7 दिन (7 Days)</p>
+              <p id="earn-7d-val" class="text-base sm:text-lg font-black text-white mt-0.5">₹0</p>
+              <p id="earn-7d-cnt" class="text-[10px] text-amber-300 font-semibold">0 ऑर्डर</p>
+            </button>
+            <button type="button" onclick="setEarningRange('30d')" id="earn-card-30d" class="text-left bg-slate-950/55 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-3 transition cursor-pointer">
+              <p class="text-[10px] font-bold text-slate-400">🗓️ 1 महीना (30 Days)</p>
+              <p id="earn-30d-val" class="text-base sm:text-lg font-black text-white mt-0.5">₹0</p>
+              <p id="earn-30d-cnt" class="text-[10px] text-sky-300 font-semibold">0 ऑर्डर</p>
+            </button>
+            <button type="button" onclick="setEarningRange('all')" id="earn-card-all" class="text-left bg-emerald-500/15 hover:bg-emerald-500/20 border border-emerald-500/40 rounded-xl p-3 transition cursor-pointer">
+              <p class="text-[10px] font-bold text-emerald-300">💰 कुल कमाई (All Time)</p>
+              <p id="earn-all-val" class="text-base sm:text-lg font-black text-emerald-400 mt-0.5">₹0</p>
+              <p id="earn-all-cnt" class="text-[10px] text-emerald-300 font-semibold">0 ऑर्डर</p>
+            </button>
+          </div>
+        </div>
+
         <!-- KPI Cards (Real-time dynamic metrics: starts at 0, increases with real orders) -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 lg:gap-4">
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
@@ -674,7 +727,7 @@
             </div>
             <div class="border-l border-slate-200 pl-4">
               <p class="text-slate-500">आज की कमाई</p>
-              <p class="font-bold text-emerald-700">₹4,320</p>
+              <p id="map-today-earning" class="font-bold text-emerald-700">₹0</p>
             </div>
           </div>
         </div>
@@ -3089,6 +3142,7 @@
       } else if (newStatus === 'active') {
         showToast(`✅ ऑर्डर ${orderId} एक्टिव! ऑन-साइट काम चालू है।`);
       } else if (newStatus === 'done') {
+        if (order && !order.completedAt) order.completedAt = Date.now();
         showToast(`🏁 ऑर्डर ${orderId} पूरा हुआ!`);
       }
 
@@ -3120,6 +3174,67 @@
       });
     }
 
+    let currentEarningRange = (() => {
+      try { return localStorage.getItem('pw_admin_earning_range') || 'all'; } catch (e) { return 'all'; }
+    })();
+
+    function setEarningRange(range) {
+      currentEarningRange = ['today', '7d', '30d', 'all'].includes(range) ? range : 'all';
+      try { localStorage.setItem('pw_admin_earning_range', currentEarningRange); } catch (e) {}
+      updateKPIs();
+    }
+
+    function getOrderEpochMs(order) {
+      if (!order) return null;
+      const raw = order.completedAt || order.timestamp || order.createdAt || null;
+      if (!raw) return null;
+      const num = Number(raw);
+      if (Number.isFinite(num) && num > 0) {
+        return num < 1e12 ? num * 1000 : num;
+      }
+      const parsed = Date.parse(String(raw));
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function computeEarningsBreakdown(ordersList) {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const start7Days = startOfToday - (6 * 24 * 60 * 60 * 1000);
+      const start30Days = startOfToday - (29 * 24 * 60 * 60 * 1000);
+
+      const result = {
+        today: { amount: 0, count: 0 },
+        '7d':  { amount: 0, count: 0 },
+        '30d': { amount: 0, count: 0 },
+        all:   { amount: 0, count: 0 }
+      };
+
+      (ordersList || []).forEach(o => {
+        if (!o || o.status !== 'done') return;
+        const amt = parseFloat(o.amount ?? o.total ?? o.price) || 0;
+        result.all.amount += amt;
+        result.all.count += 1;
+
+        const ts = getOrderEpochMs(o);
+        if (ts !== null) {
+          if (ts >= startOfToday) {
+            result.today.amount += amt;
+            result.today.count += 1;
+          }
+          if (ts >= start7Days) {
+            result['7d'].amount += amt;
+            result['7d'].count += 1;
+          }
+          if (ts >= start30Days) {
+            result['30d'].amount += amt;
+            result['30d'].count += 1;
+          }
+        }
+      });
+
+      return result;
+    }
+
     function updateKPIs() {
       const total = orders.length;
       const done = orders.filter(o => o.status === 'done').length;
@@ -3127,16 +3242,65 @@
       const cancelled = orders.filter(o => o.status === 'cancelled').length;
       const live = orders.filter(o => o.status !== 'cancelled' && o.status !== 'done').length;
 
-      // 1. Total Sale / Revenue: Real sum of amounts from completed orders (starts at ₹0, increases dynamically)
-      const totalRevenue = orders
-        .filter(o => o.status === 'done')
-        .reduce((sum, o) => sum + (parseFloat(o.amount) || 0), 0);
+      // 1. Dynamic Earnings Breakdown (Today / 7 Days / 1 Month / All Time)
+      const earnings = computeEarningsBreakdown(orders);
+      const selectedStat = earnings[currentEarningRange] || earnings.all;
+      const rangeLabels = {
+        today: { title: 'आज की कमाई', tag: 'आज' },
+        '7d':  { title: 'पिछले 7 दिन की कमाई', tag: '7 दिन' },
+        '30d': { title: 'पिछले 1 महीने की कमाई', tag: '1 महीना' },
+        all:   { title: 'कुल कमाई', tag: 'कुल सेल' }
+      };
+      const meta = rangeLabels[currentEarningRange] || rangeLabels.all;
 
       const kpiOrders = document.getElementById('kpi-orders');
-      if (kpiOrders) kpiOrders.innerText = done;
+      if (kpiOrders) kpiOrders.innerText = selectedStat.count;
+      const kpiOrdersTag = document.getElementById('kpi-orders-tag');
+      if (kpiOrdersTag) kpiOrdersTag.innerText = meta.tag;
 
       const kpiRevenue = document.getElementById('kpi-revenue');
-      if (kpiRevenue) kpiRevenue.innerText = `₹${totalRevenue.toLocaleString('en-IN')}`;
+      if (kpiRevenue) kpiRevenue.innerText = `₹${selectedStat.amount.toLocaleString('en-IN')}`;
+      const kpiRevenueTag = document.getElementById('kpi-revenue-tag');
+      if (kpiRevenueTag) kpiRevenueTag.innerText = meta.tag;
+
+      const mainAmtEl = document.getElementById('earning-main-amount');
+      if (mainAmtEl) mainAmtEl.innerText = `₹${selectedStat.amount.toLocaleString('en-IN')}`;
+      const mainOrdEl = document.getElementById('earning-main-orders');
+      if (mainOrdEl) mainOrdEl.innerText = `${selectedStat.count} पूरे ऑर्डर`;
+      const mainLblEl = document.getElementById('earning-main-label');
+      if (mainLblEl) mainLblEl.innerText = meta.title;
+
+      const mapTodayEl = document.getElementById('map-today-earning');
+      if (mapTodayEl) mapTodayEl.innerText = `₹${earnings.today.amount.toLocaleString('en-IN')}`;
+
+      const setTxt = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = txt;
+      };
+      setTxt('earn-today-val', `₹${earnings.today.amount.toLocaleString('en-IN')}`);
+      setTxt('earn-today-cnt', `${earnings.today.count} ऑर्डर`);
+      setTxt('earn-7d-val', `₹${earnings['7d'].amount.toLocaleString('en-IN')}`);
+      setTxt('earn-7d-cnt', `${earnings['7d'].count} ऑर्डर`);
+      setTxt('earn-30d-val', `₹${earnings['30d'].amount.toLocaleString('en-IN')}`);
+      setTxt('earn-30d-cnt', `${earnings['30d'].count} ऑर्डर`);
+      setTxt('earn-all-val', `₹${earnings.all.amount.toLocaleString('en-IN')}`);
+      setTxt('earn-all-cnt', `${earnings.all.count} ऑर्डर`);
+
+      ['today', '7d', '30d', 'all'].forEach(r => {
+        const btn = document.getElementById(`earn-btn-${r}`);
+        const card = document.getElementById(`earn-card-${r}`);
+        const active = r === currentEarningRange;
+        if (btn) {
+          btn.className = active
+            ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-emerald-500 text-slate-950 shadow transition cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer';
+        }
+        if (card) {
+          card.className = active
+            ? 'text-left bg-emerald-500/15 hover:bg-emerald-500/20 border border-emerald-500/40 rounded-xl p-3 transition cursor-pointer'
+            : 'text-left bg-slate-950/55 hover:bg-slate-800/80 border border-slate-800 rounded-xl p-3 transition cursor-pointer';
+        }
+      });
 
       const kpiPending = document.getElementById('kpi-pending');
       if (kpiPending) kpiPending.innerText = pending;

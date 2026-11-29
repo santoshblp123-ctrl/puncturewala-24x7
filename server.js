@@ -861,6 +861,9 @@ const server = http.createServer(async (req, res) => {
     } else {
       order.status = body.status;
       if (body.reason) order.cancelReason = body.reason;
+      if (body.status === 'done' && !order.completedAt) {
+        order.completedAt = Date.now();
+      }
       if (body.status === 'pending' || body.status === 'accepted') {
         order.otpVerified = false;
         if (otpStore[order.id]) otpStore[order.id].verified = false;
