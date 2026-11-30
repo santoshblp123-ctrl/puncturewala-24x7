@@ -127,7 +127,7 @@
     }
 
     function loadApkDownloadCount() {
-      fetch(`${DOWNLOAD_API_BASE}/api/apk-downloads`)
+      fetch(`${DOWNLOAD_API_BASE}/api/apk-downloads?t=${Date.now()}`, { cache: 'no-store' })
         .then(r => (r.ok ? r.json() : null))
         .then(data => {
           if (data && typeof data.count === 'number') {

@@ -230,7 +230,10 @@ function cors(res) {
 
 function json(res, data, status = 200) {
   cors(res);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, must-revalidate'
+  });
   res.end(JSON.stringify(data));
 }
 

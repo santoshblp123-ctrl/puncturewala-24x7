@@ -14,9 +14,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-$dataDir = __DIR__ . '/data';
+$pwRootDir = (basename(__DIR__) === 'api' ? dirname(__DIR__) : __DIR__);
+$dataDir = $pwRootDir . '/data';
 if (!is_dir($dataDir)) {
     @mkdir($dataDir, 0777, true);
+}
+
+$pwExternalDlBackup = '';
+$pwParentDir = dirname($pwRootDir);
+if ($pwParentDir && $pwParentDir !== DIRECTORY_SEPARATOR && @is_dir($pwParentDir) && @is_writable($pwParentDir)) {
+    $pwExternalDlBackup = $pwParentDir . '/.pw_apk_downloads_backup.json';
 }
 
 $ordersFile = $dataDir . '/orders.json';
@@ -169,6 +176,8 @@ function getRequestBody() {
 function jsonResponse($data, $code = 200) {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -609,21 +618,39 @@ if ($route === 'rates') {
 if ($route === 'apk-downloads') {
     $state = getState();
     $dl = $state['apkDownloads'] ?? ['count' => 0, 'lastDownloadAt' => null];
+    $countVal = (int)($dl['count'] ?? 0);
+    $lastDlVal = $dl['lastDownloadAt'] ?? null;
+
+    if ($pwExternalDlBackup !== '' && @file_exists($pwExternalDlBackup)) {
+        $bak = safeReadJson($pwExternalDlBackup, []);
+        $bakCount = (int)($bak['count'] ?? 0);
+        if ($bakCount > $countVal) {
+            $countVal = $bakCount;
+            $lastDlVal = $bak['lastDownloadAt'] ?? $lastDlVal;
+            $state['apkDownloads'] = ['count' => $countVal, 'lastDownloadAt' => $lastDlVal];
+            saveState($state);
+        }
+    }
+
     if ($method === 'GET') {
         jsonResponse([
             'success' => true,
-            'count' => (int)($dl['count'] ?? 0),
-            'lastDownloadAt' => $dl['lastDownloadAt'] ?? null
+            'count' => $countVal,
+            'lastDownloadAt' => $lastDlVal
         ]);
     }
     if ($method === 'POST') {
-        $newCount = (int)($dl['count'] ?? 0) + 1;
+        $newCount = $countVal + 1;
         $nowMs = time() * 1000;
-        $state['apkDownloads'] = [
+        $updatedDl = [
             'count' => $newCount,
             'lastDownloadAt' => $nowMs
         ];
+        $state['apkDownloads'] = $updatedDl;
         saveState($state);
+        if ($pwExternalDlBackup !== '') {
+            @safeWriteJson($pwExternalDlBackup, $updatedDl);
+        }
         jsonResponse([
             'success' => true,
             'count' => $newCount,
