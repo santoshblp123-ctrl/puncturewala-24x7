@@ -2826,6 +2826,12 @@
     }
 
     // ---- Orders Rendering ----
+    function escapeAdminOrderHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
     function renderRecentOrders() {
       const tbody = document.getElementById('recent-orders-body');
       const liveOrders = orders.filter(o => o.status !== 'cancelled');
@@ -2837,7 +2843,7 @@
         <tr class="hover:bg-slate-50 transition">
           <td class="px-4 py-3 font-bold text-slate-800 text-[11px]">${o.id}</td>
           <td class="px-4 py-3 text-slate-700">${o.customer}</td>
-          <td class="px-4 py-3 text-slate-600 max-w-[120px] truncate">${o.service}</td>
+          <td class="px-4 py-3 text-slate-600 max-w-[160px] truncate">${o.service}${(Array.isArray(o.extraItems) && o.extraItems.length) ? ` <span class="inline-block bg-amber-100 text-amber-900 text-[9px] font-black px-1.5 py-0.2 rounded ml-1">+${o.extraItems.length} सामान</span>` : ''}</td>
           <td class="px-4 py-3 font-bold text-slate-900">₹${o.amount}</td>
           <td class="px-4 py-3">${statusBadge(o.status)}</td>
         </tr>
@@ -2860,7 +2866,10 @@
         countLabel.innerText = `${filtered.length} ऑर्डर (${labelName})`;
       }
 
-      const renderSig = `${currentFilter}|` + filtered.map(o => `${o.id}:${o.status}:${o.otpVerified ? 1 : 0}:${o.price || o.totalPrice || o.total || ''}:${o.lat || ''},${o.lng || ''}:${o.driverName || o.mechanicName || ''}:${o.driverPhone || ''}`).join(';');
+      const renderSig = `${currentFilter}|` + filtered.map(o => {
+        const itemsSig = Array.isArray(o.extraItems) ? o.extraItems.map(i => `${i.name}x${i.qty}@${i.price}`).join(',') : '';
+        return `${o.id}:${o.status}:${o.otpVerified ? 1 : 0}:${o.amount || o.price || o.totalPrice || o.total || ''}:${o.lat || ''},${o.lng || ''}:${o.driverName || o.mechanicName || ''}:${o.driverPhone || ''}:${itemsSig}`;
+      }).join(';');
       if (!force && renderSig === lastOrdersRenderSig) {
         return;
       }
@@ -2927,6 +2936,16 @@
             </div>
             <div class="flex justify-between text-slate-600"><span>सर्विस:</span><span class="font-semibold">${o.service || '—'}</span></div>
             <div class="flex justify-between text-slate-600"><span>दूरी:</span><span class="font-semibold">${o.distanceKm || o.distance || '—'} KM</span></div>
+            ${(Array.isArray(o.extraItems) && o.extraItems.length) ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-2 space-y-1 my-1">
+              <div class="text-[11px] font-extrabold text-amber-900 flex items-center justify-between">
+                <span><i class="fa-solid fa-cart-plus mr-1"></i> अतिरिक्त सामान (${o.extraItems.length}):</span>
+              </div>
+              ${o.extraItems.map(it => {
+                const amt = (Number(it.price) || 0) * (parseInt(it.qty, 10) || 1);
+                return `<div class="flex justify-between text-[11px] text-amber-950"><span>• ${escapeAdminOrderHtml(it.name)} × ${it.qty || 1}</span><span class="font-bold">${amt > 0 ? '₹' + amt : 'ऑन-स्पॉट रेट'}</span></div>`;
+              }).join('')}
+            </div>` : ''}
             <div class="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1 mt-1"><span>कुल राशि:</span><span class="text-amber-800 font-black text-sm">₹${o.amount || '—'}</span></div>
             ${o.lat && o.lng ? `
             <div class="flex justify-between items-center text-slate-600 border-t border-slate-200 pt-1 mt-1">

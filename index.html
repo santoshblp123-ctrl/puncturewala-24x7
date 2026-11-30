@@ -1070,11 +1070,35 @@
                 <span data-i18n="bill_vip_title">⚡ VIP सुपरफास्ट सर्विस</span>
                 <span>₹150</span>
               </div>
+              <div id="confirm-extra-items-block" class="hidden border-t border-dashed border-slate-200 pt-2 mt-1 space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-extrabold text-amber-800">
+                  <span><i class="fa-solid fa-cart-plus mr-1"></i> <span data-i18n="bill_extra_items_title">अतिरिक्त सामान (Add Items)</span></span>
+                  <span id="confirm-extra-items-subtotal">₹0</span>
+                </div>
+                <div id="confirm-extra-items-list" class="space-y-1 pl-1 text-[11px] text-slate-700"></div>
+              </div>
               <div class="border-t border-slate-200 pt-2 flex justify-between font-black text-sm text-slate-900">
                 <span data-i18n="bill_total_title">कुल देय राशि</span>
                 <span id="confirm-total" class="text-amber-800 text-base">₹317</span>
               </div>
             </div>
+          </div>
+
+          <!-- 🛒 Add Extra Items on Confirmed Order -->
+          <div id="confirm-add-item-card" class="bg-gradient-to-r from-amber-50 via-amber-100/70 to-orange-50 border-2 border-amber-300 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-base shrink-0 shadow-sm">
+                <i class="fa-solid fa-cart-plus"></i>
+              </div>
+              <div class="min-w-0">
+                <h4 data-i18n="confirm_add_item_title" class="text-xs font-black text-slate-900 leading-tight">कोई सामान मंगाना है?</h4>
+                <p data-i18n="confirm_add_item_desc" class="text-[10.5px] text-amber-900/90 font-semibold leading-snug mt-0.5">नोजल, ट्यूब, टायर या अन्य पार्ट्स वैन के साथ जोड़ें</p>
+              </div>
+            </div>
+            <button id="btn-confirm-add-item" type="button" onclick="openAddOrderItemsModal('confirmed')" class="shrink-0 bg-slate-900 hover:bg-slate-800 active:scale-95 text-amber-400 font-black text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-md transition cursor-pointer">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span data-i18n="add_item_btn">Add Item</span>
+            </button>
           </div>
 
           <!-- Scrolling Tips Ticker -->
@@ -1193,9 +1217,22 @@
               <span>सुपरफास्ट एक्सप्रेस प्रायोरिटी</span>
               <span id="booking-summary-fast-cost">₹150</span>
             </div>
+            <div id="booking-summary-extra-items-block" class="hidden border-t border-dashed border-slate-200 pt-1.5 space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-amber-800">
+                <span><i class="fa-solid fa-cart-plus mr-1"></i> <span data-i18n="bill_extra_items_title">अतिरिक्त सामान (Add Items)</span></span>
+                <span id="booking-summary-extra-items-subtotal">₹0</span>
+              </div>
+              <div id="booking-summary-extra-items-list" class="space-y-1 pl-1 text-[11px] text-slate-700"></div>
+            </div>
             <div class="border-t border-slate-200 pt-1.5 flex justify-between font-bold text-slate-900 text-sm">
               <span>कुल देय राशि (Cash / UPI on Site):</span>
               <span id="booking-summary-total" class="text-amber-800">₹317</span>
+            </div>
+            <div class="pt-1.5 border-t border-slate-200/70">
+              <button id="btn-tracking-add-item" type="button" onclick="openAddOrderItemsModal('confirmed')" class="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-amber-900 font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-cart-plus text-amber-700"></i>
+                <span data-i18n="tracking_add_item_btn">+ सामान जोड़ें (Add Item)</span>
+              </button>
             </div>
           </div>
 
@@ -1504,7 +1541,7 @@
 
     <!-- 🚗 4. BOOKING PRE-CONFIRMATION POPUP MODAL -->
     <div id="modal-booking-preconfirm" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 transition-opacity">
-      <div class="modal-in bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-sm text-white shadow-2xl overflow-hidden relative">
+      <div class="modal-in bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-sm text-white shadow-2xl overflow-y-auto no-scrollbar max-h-[90vh] relative">
         <!-- Top Accent Strip -->
         <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400"></div>
 
@@ -1577,6 +1614,26 @@
             </div>
           </div>
 
+          <!-- Pre-confirm Optional Extra Item Box -->
+          <div id="preconfirm-add-item-box" class="bg-slate-800/75 border border-slate-700 rounded-2xl p-3 mb-4 text-left space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs shrink-0">
+                  <i class="fa-solid fa-cart-plus"></i>
+                </div>
+                <div class="min-w-0">
+                  <p id="preconfirm-items-summary" class="text-[11px] font-bold text-slate-200 truncate">कोई सामान भी मंगाना है?</p>
+                  <p class="text-[10px] text-slate-400 truncate">टायर, ट्यूब, नोजल आदि साथ जोड़ें</p>
+                </div>
+              </div>
+              <button id="btn-preconfirm-add-item" type="button" onclick="openAddOrderItemsModal('preconfirm')" class="shrink-0 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-300 font-black text-[11px] px-2.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1">
+                <i class="fa-solid fa-plus text-[9px]"></i>
+                <span>Add Item</span>
+              </button>
+            </div>
+            <div id="preconfirm-items-list" class="hidden flex flex-wrap gap-1.5 pt-1 border-t border-slate-700/70"></div>
+          </div>
+
           <!-- Action Buttons -->
           <div class="space-y-2">
             <button id="btn-confirm-final-order" onclick="executeFinalBooking()" type="button" class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-[0.98] text-slate-950 font-black py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-500/20 transition cursor-pointer">
@@ -1588,6 +1645,64 @@
               रद्द करें (Cancel / Edit)
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🛒 5. ADD EXTRA ITEMS TO ORDER MODAL -->
+    <div id="modal-add-order-items" class="hidden fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+      <div class="modal-in bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl w-full max-w-sm text-white shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+        <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-400 shrink-0"></div>
+        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center text-base shrink-0">
+              <i class="fa-solid fa-cart-plus"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 id="add-items-modal-title" class="text-sm font-black text-white leading-tight truncate">अतिरिक्त सामान जोड़ें (Add Items)</h3>
+              <p id="add-items-modal-subtitle" class="text-[10.5px] text-amber-300 font-semibold truncate">मैकेनिक वैन यह सामान साथ लेकर आएगी</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeAddOrderItemsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm shrink-0 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-4 space-y-3 overflow-y-auto no-scrollbar flex-1">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">वैन स्टॉक सामान (Quick Select):</p>
+            <div id="add-items-catalog-list" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-3 space-y-2">
+            <p class="text-[11px] font-extrabold text-amber-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-pen-to-square"></i> कोई और सामान लिखकर जोड़ें (Custom Item):
+            </p>
+            <div class="flex gap-2">
+              <input id="custom-extra-item-name" type="text" maxlength="70" placeholder="सामान का नाम (उदा: रिम वॉल्व, 15&quot; टायर)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomOrderItem();}"
+                class="flex-1 min-w-0 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none placeholder:text-slate-500" />
+              <input id="custom-extra-item-price" type="number" min="0" max="99999" placeholder="₹ रेट"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomOrderItem();}"
+                class="w-20 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-2.5 py-2 text-xs text-white font-bold focus:outline-none placeholder:text-slate-500" />
+            </div>
+            <button type="button" onclick="addCustomOrderItem()" class="w-full bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold text-[11px] py-2 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>लिस्ट में जोड़ें</span>
+            </button>
+            <div id="add-items-custom-list" class="hidden space-y-1.5 pt-1 border-t border-slate-700/70"></div>
+          </div>
+        </div>
+
+        <div class="px-4 py-3.5 bg-slate-950 border-t border-slate-800 space-y-2.5 shrink-0">
+          <div class="flex items-center justify-between text-xs">
+            <span id="add-items-footer-summary" class="text-slate-300 font-bold">0 आइटम चुने गए</span>
+            <span id="add-items-footer-total" class="text-base font-black text-amber-400">+₹0</span>
+          </div>
+          <button id="btn-save-order-items" type="button" onclick="saveAddOrderItemsModal()" class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-[0.98] text-slate-950 font-black py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+            <i class="fa-solid fa-check-double"></i>
+            <span id="btn-save-order-items-text">ऑर्डर में जोड़ें (Save Items)</span>
+          </button>
         </div>
       </div>
     </div>
@@ -1836,6 +1951,11 @@
         bill_summary_title: 'बिल का विवरण',
         bill_vehicle: 'गाड़ी / नंबर:',
         bill_vip_title: '⚡ VIP सुपरफास्ट सर्विस',
+        bill_extra_items_title: 'अतिरिक्त सामान (Add Items)',
+        confirm_add_item_title: 'कोई सामान मंगाना है?',
+        confirm_add_item_desc: 'नोजल, ट्यूब, टायर या अन्य पार्ट्स वैन के साथ जोड़ें',
+        add_item_btn: 'Add Item',
+        tracking_add_item_btn: '+ सामान जोड़ें (Add Item)',
         bill_total_title: 'कुल देय राशि',
         btn_track_van: 'वैन ट्रैक करें',
         btn_go_home: 'होम पर जाएं',
@@ -2007,6 +2127,11 @@
         bill_summary_title: 'Fare Breakdown',
         bill_vehicle: 'Vehicle / No:',
         bill_vip_title: '⚡ VIP Superfast Service',
+        bill_extra_items_title: 'Extra Items (Add Items)',
+        confirm_add_item_title: 'Need extra items?',
+        confirm_add_item_desc: 'Add tyre, tube, nozzle or spare parts with van',
+        add_item_btn: 'Add Item',
+        tracking_add_item_btn: '+ Add Item to Order',
         bill_total_title: 'Total Payable Amount',
         btn_track_van: 'Track Van Live',
         btn_go_home: 'Go to Home',
@@ -2589,12 +2714,14 @@
     }
 
     function updateBookingHistoryStatus(orderId, status, extra = {}) {
-      if (!orderId || !status) return;
+      if (!orderId) return;
       try {
         const hist = JSON.parse(localStorage.getItem('pw_booking_history') || '[]');
         const idx = hist.findIndex(o => o.id === orderId);
         if (idx !== -1) {
-          hist[idx] = { ...hist[idx], status, ...extra };
+          const nextEntry = { ...hist[idx], ...extra };
+          if (status) nextEntry.status = status;
+          hist[idx] = nextEntry;
           localStorage.setItem('pw_booking_history', JSON.stringify(hist));
           const modal = document.getElementById('modal-booking-history');
           if (modal && !modal.classList.contains('hidden')) {
@@ -2746,6 +2873,12 @@
               <i class="fa-solid fa-location-dot text-red-500 text-[9px]"></i>
               <span>${o.address || 'लोकेशन दर्ज'}</span>
             </p>
+            ${Array.isArray(o.extraItems) && o.extraItems.length ? `
+              <div class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[10.5px] text-amber-900">
+                <span class="font-extrabold"><i class="fa-solid fa-cart-plus mr-1"></i>अतिरिक्त सामान:</span>
+                <span>${o.extraItems.map(it => `${String(it.name || '').replace(/[<>&"']/g, '')} ×${it.qty || 1}`).join(', ')}</span>
+              </div>
+            ` : ''}
             ${o.status === 'arrived' && o.otp ? `
               <div class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-[11px]">
                 <span class="font-bold text-amber-900">🔐 सर्विस OTP:</span>
@@ -3444,11 +3577,323 @@
     let pendingBookingPayload = null;
     let isSubmittingBooking = false;
 
+    const VAN_EXTRA_ITEMS_CATALOG = [
+      { id: 'nozzle',   name: 'ब्रास नोजल पिन',              nameEn: 'Brass Nozzle Pin',             sub: 'टूटा या लीक नोजल पिन बदलें', subEn: 'Replace leaking brass pin',   price: 30 },
+      { id: 'valve',    name: 'ट्यूबलेस एयर वॉल्व',           nameEn: 'Tubeless Air Valve',           sub: 'रबर/मेटल ट्यूबलेस वॉल्व',   subEn: 'Tubeless rim valve stem',      price: 60 },
+      { id: 'patchkit', name: 'पंचर रिपेयर किट (इमरजेंसी)',   nameEn: 'Emergency Puncture Kit',       sub: 'स्ट्रिप व टूल सेट',          subEn: 'Strips + insertion tool kit',  price: 250 },
+      { id: 'tvstube',  name: 'ओरिजिनल ट्यूब (TVS 90/90-12)', nameEn: 'Original TVS Tube (Bike)',     sub: 'बाइक/स्कूटर ट्यूब',          subEn: 'Bike / Scooter tube',          price: 380 },
+      { id: 'cartube',  name: 'कार / SUV ट्यूब (Car Tube)',    nameEn: 'Car / SUV Tube',               sub: 'हेवी ड्यूटी रबर ट्यूब',      subEn: 'Heavy duty car inner tube',    price: 650 },
+      { id: 'oldtyre',  name: 'वेरिफाइड पुराना टायर (R13/R14)', nameEn: 'Verified Second-hand Tyre',    sub: '70% ग्रिप, कोई कट नहीं',     subEn: '70% grip, tested',             price: 999 },
+      { id: 'ceatbike', name: 'CEAT Gripp X3 (Bike Tyre)',    nameEn: 'CEAT Gripp X3 (90/90-12)',     sub: 'बाइक/स्कूटर नया टायर',       subEn: 'New bike/scooter tyre',        price: 1450 },
+      { id: 'mrfcar',   name: 'MRF ZVTS Tubeless (165/80 R14)', nameEn: 'MRF ZVTS Tubeless Car Tyre',   sub: 'कार नया ट्यूबलेस टायर',      subEn: 'New car tubeless tyre',        price: 3250 }
+    ];
+
+    let pendingExtraItems = [];
+    let currentOrderBaseAmount = 0;
+    let currentOrderExtraItems = [];
+    let addItemsModalMode = 'confirmed';
+    let draftOrderExtraItems = [];
+    let isSavingExtraItems = false;
+    let pendingItemsSyncQueued = false;
+
+    function escapeOrderHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function cloneExtraItems(arr) {
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter(i => i && typeof i === 'object' && String(i.name || '').trim())
+        .map(i => ({
+          id: String(i.id || ('custom-' + Date.now())),
+          name: String(i.name).trim(),
+          qty: Math.max(1, Math.min(99, parseInt(i.qty, 10) || 1)),
+          price: Math.max(0, Math.round(Number(i.price) || 0))
+        }));
+    }
+
+    function calcExtraItemsTotal(items) {
+      if (!Array.isArray(items)) return 0;
+      return items.reduce((sum, it) => sum + ((Math.max(0, Number(it.price) || 0)) * (Math.max(1, parseInt(it.qty, 10) || 1))), 0);
+    }
+
+    function renderItemRowsHtml(items) {
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      return items.map(it => {
+        const lineAmt = (Number(it.price) || 0) * (parseInt(it.qty, 10) || 1);
+        const priceTxt = lineAmt > 0 ? `₹${lineAmt}` : (isEn ? 'On-spot rate' : 'ऑन-स्पॉट रेट');
+        return `<div class="flex justify-between items-center gap-2 text-[11px]"><span class="truncate">• ${escapeOrderHtml(it.name)} × ${it.qty}</span><span class="font-bold shrink-0 text-slate-800">${priceTxt}</span></div>`;
+      }).join('');
+    }
+
+    function syncPreconfirmItemsUI() {
+      const amountEl = document.getElementById('preconfirm-amount');
+      const summaryEl = document.getElementById('preconfirm-items-summary');
+      const listEl = document.getElementById('preconfirm-items-list');
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+
+      const itemsTotal = calcExtraItemsTotal(pendingExtraItems);
+      const baseTotal = (pendingBookingPayload && pendingBookingPayload.fareInfo && typeof pendingBookingPayload.fareInfo.total === 'number')
+        ? pendingBookingPayload.fareInfo.total
+        : 0;
+      if (amountEl && pendingBookingPayload) {
+        amountEl.innerText = `₹${baseTotal + itemsTotal}`;
+      }
+      if (!summaryEl || !listEl) return;
+
+      if (!pendingExtraItems.length) {
+        summaryEl.innerText = isEn ? 'Need any extra items?' : 'कोई सामान भी मंगाना है?';
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      const totalUnits = pendingExtraItems.reduce((s, it) => s + (parseInt(it.qty, 10) || 1), 0);
+      summaryEl.innerText = isEn
+        ? `${totalUnits} extra item(s) added${itemsTotal > 0 ? ` (+₹${itemsTotal})` : ''}`
+        : `${totalUnits} सामान जुड़ा${itemsTotal > 0 ? ` (+₹${itemsTotal})` : ''}`;
+      listEl.classList.remove('hidden');
+      listEl.innerHTML = pendingExtraItems.map(it => {
+        const lineAmt = (Number(it.price) || 0) * (parseInt(it.qty, 10) || 1);
+        return `<span class="inline-flex items-center gap-1 bg-slate-900 border border-amber-500/40 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full">${escapeOrderHtml(it.name)} ×${it.qty}${lineAmt > 0 ? ` (₹${lineAmt})` : ''}</span>`;
+      }).join('');
+    }
+
+    function syncConfirmedOrderItemsUI() {
+      if (currentOrderBaseAmount <= 0) {
+        try {
+          const aid = (typeof generatedOrderId !== 'undefined' && generatedOrderId && generatedOrderId !== 'PW-…')
+            ? generatedOrderId
+            : (typeof currentOrderId !== 'undefined' && currentOrderId ? currentOrderId : localStorage.getItem('pw_active_order_id'));
+          if (aid) {
+            const hist = JSON.parse(localStorage.getItem('pw_booking_history') || '[]');
+            const entry = hist.find(o => o && o.id === aid);
+            if (entry) {
+              if (typeof entry.baseAmount === 'number') currentOrderBaseAmount = entry.baseAmount;
+              else if (typeof entry.amount === 'number') currentOrderBaseAmount = Math.max(0, entry.amount - calcExtraItemsTotal(entry.extraItems || []));
+              if (!currentOrderExtraItems.length && Array.isArray(entry.extraItems)) currentOrderExtraItems = cloneExtraItems(entry.extraItems);
+            }
+          }
+        } catch (e) {}
+      }
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const items = currentOrderExtraItems || [];
+      const itemsTotal = calcExtraItemsTotal(items);
+      const finalTotal = (currentOrderBaseAmount || 0) + itemsTotal;
+      const rowsHtml = items.length ? renderItemRowsHtml(items) : '';
+
+      const confBlock = document.getElementById('confirm-extra-items-block');
+      const confSub = document.getElementById('confirm-extra-items-subtotal');
+      const confList = document.getElementById('confirm-extra-items-list');
+      const confTotal = document.getElementById('confirm-total');
+      if (confBlock) confBlock.classList.toggle('hidden', !items.length);
+      if (confSub) confSub.innerText = itemsTotal > 0 ? `₹${itemsTotal}` : (isEn ? 'On-spot rate' : 'ऑन-स्पॉट रेट');
+      if (confList) confList.innerHTML = rowsHtml;
+      if (confTotal && currentOrderBaseAmount > 0) confTotal.innerText = `₹${finalTotal}`;
+
+      const trBlock = document.getElementById('booking-summary-extra-items-block');
+      const trSub = document.getElementById('booking-summary-extra-items-subtotal');
+      const trList = document.getElementById('booking-summary-extra-items-list');
+      const trTotal = document.getElementById('booking-summary-total');
+      if (trBlock) trBlock.classList.toggle('hidden', !items.length);
+      if (trSub) trSub.innerText = itemsTotal > 0 ? `₹${itemsTotal}` : (isEn ? 'On-spot rate' : 'ऑन-स्पॉट रेट');
+      if (trList) trList.innerHTML = rowsHtml;
+      if (trTotal && currentOrderBaseAmount > 0) trTotal.innerText = `₹${finalTotal}`;
+    }
+
+    function renderAddOrderItemsModalBody() {
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const catEl = document.getElementById('add-items-catalog-list');
+      const customEl = document.getElementById('add-items-custom-list');
+      const footSum = document.getElementById('add-items-footer-summary');
+      const footTot = document.getElementById('add-items-footer-total');
+
+      if (catEl) {
+        catEl.innerHTML = VAN_EXTRA_ITEMS_CATALOG.map(cat => {
+          const existing = draftOrderExtraItems.find(it => it.id === cat.id);
+          const qty = existing ? existing.qty : 0;
+          const title = isEn ? cat.nameEn : cat.name;
+          const sub = isEn ? cat.subEn : cat.sub;
+          return `
+            <div class="bg-slate-800/80 border ${qty > 0 ? 'border-amber-500 bg-amber-500/10' : 'border-slate-700/80'} rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 transition">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-white truncate">${escapeOrderHtml(title)}</p>
+                <p class="text-[10px] text-slate-400 truncate">${escapeOrderHtml(sub)} • <strong class="text-amber-400">₹${cat.price}</strong></p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="adjustOrderItemQty('${cat.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-white font-black text-sm flex items-center justify-center cursor-pointer">-</button>
+                <span class="w-5 text-center text-xs font-black ${qty > 0 ? 'text-amber-400' : 'text-slate-400'}">${qty}</span>
+                <button type="button" onclick="adjustOrderItemQty('${cat.id}', 1)" class="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center cursor-pointer">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const customItems = draftOrderExtraItems.filter(it => !VAN_EXTRA_ITEMS_CATALOG.some(c => c.id === it.id));
+      if (customEl) {
+        customEl.classList.toggle('hidden', !customItems.length);
+        customEl.innerHTML = customItems.map(it => `
+          <div class="bg-slate-900/90 border border-amber-500/40 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-bold text-white truncate">${escapeOrderHtml(it.name)}</p>
+              <p class="text-[10px] text-amber-300 font-semibold">${it.price > 0 ? `₹${it.price} × ${it.qty} = ₹${it.price * it.qty}` : (isEn ? `Qty ${it.qty} • On-spot rate` : `मात्रा ${it.qty} • ऑन-स्पॉट रेट`)}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="adjustOrderItemQty('${it.id}', -1)" class="w-6 h-6 rounded-md bg-slate-800 text-white font-bold text-xs cursor-pointer">-</button>
+              <span class="w-4 text-center text-[11px] font-black text-amber-400">${it.qty}</span>
+              <button type="button" onclick="adjustOrderItemQty('${it.id}', 1)" class="w-6 h-6 rounded-md bg-amber-500 text-slate-950 font-bold text-xs cursor-pointer">+</button>
+              <button type="button" onclick="removeOrderItem('${it.id}')" class="w-6 h-6 rounded-md bg-red-500/20 text-red-400 hover:bg-red-500/30 font-bold text-xs cursor-pointer ml-0.5"><i class="fa-solid fa-trash text-[10px]"></i></button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const totalQty = draftOrderExtraItems.reduce((s, it) => s + (parseInt(it.qty, 10) || 1), 0);
+      const totalAmt = calcExtraItemsTotal(draftOrderExtraItems);
+      if (footSum) footSum.innerText = isEn ? `${totalQty} item(s) selected` : `${totalQty} आइटम चुने गए`;
+      if (footTot) footTot.innerText = totalAmt > 0 ? `+₹${totalAmt}` : (totalQty > 0 ? (isEn ? 'On-spot rate' : 'ऑन-स्पॉट रेट') : '+₹0');
+    }
+
+    function openAddOrderItemsModal(mode = 'confirmed') {
+      addItemsModalMode = (mode === 'preconfirm') ? 'preconfirm' : 'confirmed';
+      draftOrderExtraItems = cloneExtraItems(addItemsModalMode === 'preconfirm' ? pendingExtraItems : currentOrderExtraItems);
+      renderAddOrderItemsModalBody();
+      const modal = document.getElementById('modal-add-order-items');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeAddOrderItemsModal() {
+      const modal = document.getElementById('modal-add-order-items');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function adjustOrderItemQty(itemId, delta) {
+      const idx = draftOrderExtraItems.findIndex(it => it.id === itemId);
+      if (idx !== -1) {
+        const nextQty = draftOrderExtraItems[idx].qty + delta;
+        if (nextQty <= 0) {
+          draftOrderExtraItems.splice(idx, 1);
+        } else {
+          draftOrderExtraItems[idx].qty = Math.min(99, nextQty);
+        }
+      } else if (delta > 0) {
+        const cat = VAN_EXTRA_ITEMS_CATALOG.find(c => c.id === itemId);
+        if (cat) {
+          const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+          draftOrderExtraItems.push({
+            id: cat.id,
+            name: isEn ? cat.nameEn : cat.name,
+            qty: 1,
+            price: cat.price
+          });
+        }
+      }
+      renderAddOrderItemsModalBody();
+    }
+
+    function removeOrderItem(itemId) {
+      draftOrderExtraItems = draftOrderExtraItems.filter(it => it.id !== itemId);
+      renderAddOrderItemsModalBody();
+    }
+
+    function addCustomOrderItem() {
+      const nameInp = document.getElementById('custom-extra-item-name');
+      const priceInp = document.getElementById('custom-extra-item-price');
+      const rawName = (nameInp ? nameInp.value : '').trim();
+      if (!rawName) {
+        if (typeof showToast === 'function') {
+          showToast(currentLang === 'en' ? 'Please enter item name first' : 'कृपया पहले सामान का नाम लिखें', 'warn');
+        }
+        if (nameInp) nameInp.focus();
+        return;
+      }
+      const rawPrice = priceInp ? Number(priceInp.value) : 0;
+      const cleanPrice = (Number.isFinite(rawPrice) && rawPrice > 0) ? Math.min(100000, Math.round(rawPrice)) : 0;
+      const customId = 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+      draftOrderExtraItems.push({ id: customId, name: rawName.slice(0, 70), qty: 1, price: cleanPrice });
+      if (nameInp) nameInp.value = '';
+      if (priceInp) priceInp.value = '';
+      renderAddOrderItemsModalBody();
+    }
+
+    function syncExtraItemsToServer(orderId, itemsToSync) {
+      if (!orderId || orderId === 'PW-…') return Promise.resolve(null);
+      isSavingExtraItems = true;
+      return fetch(`${SERVER}/api/order-items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, extraItems: cloneExtraItems(itemsToSync) })
+      })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && data.order) {
+            if (typeof data.order.baseAmount === 'number') currentOrderBaseAmount = data.order.baseAmount;
+            currentOrderExtraItems = cloneExtraItems(data.order.extraItems || []);
+            syncConfirmedOrderItemsUI();
+            updateBookingHistoryStatus(orderId, data.order.status || 'pending', {
+              amount: data.order.amount,
+              extraItems: currentOrderExtraItems,
+              baseAmount: currentOrderBaseAmount
+            });
+          }
+          return data;
+        })
+        .catch(() => null)
+        .finally(() => {
+          isSavingExtraItems = false;
+        });
+    }
+
+    function saveAddOrderItemsModal() {
+      const savedList = cloneExtraItems(draftOrderExtraItems);
+      if (addItemsModalMode === 'preconfirm') {
+        pendingExtraItems = savedList;
+        syncPreconfirmItemsUI();
+        closeAddOrderItemsModal();
+        if (typeof showToast === 'function') {
+          showToast(savedList.length
+            ? (currentLang === 'en' ? `🛒 ${savedList.length} item(s) added to booking!` : `🛒 ${savedList.length} सामान बुकिंग में जुड़ गया!`)
+            : (currentLang === 'en' ? 'Extra items cleared' : 'अतिरिक्त सामान हटाया गया'), 'success');
+        }
+        return;
+      }
+
+      currentOrderExtraItems = savedList;
+      syncConfirmedOrderItemsUI();
+      closeAddOrderItemsModal();
+
+      const activeId = (generatedOrderId && generatedOrderId !== 'PW-…') ? generatedOrderId : (currentOrderId || (() => {
+        try { return localStorage.getItem('pw_active_order_id'); } catch (e) { return null; }
+      })());
+
+      if (!activeId || activeId === 'PW-…') {
+        pendingItemsSyncQueued = true;
+      } else {
+        const nextTotal = (currentOrderBaseAmount || 0) + calcExtraItemsTotal(currentOrderExtraItems);
+        updateBookingHistoryStatus(activeId, undefined, {
+          amount: nextTotal,
+          extraItems: currentOrderExtraItems,
+          baseAmount: currentOrderBaseAmount
+        });
+        syncExtraItemsToServer(activeId, currentOrderExtraItems);
+      }
+
+      if (typeof showToast === 'function') {
+        showToast(savedList.length
+          ? (currentLang === 'en' ? '🛒 Items updated on your confirmed order!' : '🛒 कन्फर्म ऑर्डर में सामान अपडेट हो गया! मैकेनिक वैन साथ लाएगी')
+          : (currentLang === 'en' ? 'Extra items removed from order' : 'ऑर्डर से अतिरिक्त सामान हटा दिया गया'), 'success');
+      }
+    }
+
     function openBookingPreconfirmModal(data) {
       if (data && !data.clientRequestId) {
         data.clientRequestId = 'REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
       }
       pendingBookingPayload = data;
+      pendingExtraItems = cloneExtraItems(data && data.extraItems ? data.extraItems : []);
       const finalBtn = document.getElementById('btn-confirm-final-order');
       if (finalBtn) {
         finalBtn.disabled = false;
@@ -3479,6 +3924,7 @@
       }
       if (modelEl) modelEl.innerText = data.vehicleModel || selectedVehicle.toUpperCase();
       if (numEl) numEl.innerText = data.vehicleNum;
+      syncPreconfirmItemsUI();
 
       if (modal) {
         modal.classList.remove('hidden');
@@ -3617,6 +4063,12 @@
       closeBookingPreconfirmModal();
 
       const { custName, custPhone, vehicleModel, vehicleNum, fareInfo, etaMin, address, clientRequestId } = activePayload;
+      const initialExtraItems = cloneExtraItems(pendingExtraItems);
+      const initialItemsTotal = calcExtraItemsTotal(initialExtraItems);
+      currentOrderBaseAmount = fareInfo.total;
+      currentOrderExtraItems = initialExtraItems;
+      pendingExtraItems = [];
+      pendingItemsSyncQueued = false;
 
       // Show confirmation UI immediately (optimistic)
       function populateConfirmScreen(orderId, otp) {
@@ -3657,10 +4109,17 @@
         document.getElementById('booking-summary-total').innerText        = `₹${fareInfo.total}`;
         document.getElementById('tracking-eta').innerText                 = `${etaMin} मिनट शेष (${currentDistanceKm} KM)`;
         document.getElementById('booking-summary-fast-row').classList.toggle('hidden', !isFastService);
+        syncConfirmedOrderItemsUI();
+        const addConfirmCard = document.getElementById('confirm-add-item-card');
+        if (addConfirmCard) addConfirmCard.classList.remove('hidden');
+        const trackAddBtn = document.getElementById('btn-tracking-add-item');
+        if (trackAddBtn) trackAddBtn.classList.remove('hidden');
       }
 
       // Send to server with GPS
       function sendToServer(lat, lng) {
+        const finalOrderItems = cloneExtraItems(pendingItemsSyncQueued ? currentOrderExtraItems : initialExtraItems);
+        const finalItemsTotal = calcExtraItemsTotal(finalOrderItems);
         const payload = {
           clientRequestId: clientRequestId || ('REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)),
           customer:      custName,
@@ -3670,7 +4129,10 @@
           vehicleModel:  vehicleModel,
           vehicleNumber: vehicleNum,
           distanceKm:    currentDistanceKm,
-          amount:        fareInfo.total,
+          baseAmount:    fareInfo.total,
+          extraItems:    finalOrderItems,
+          itemsTotal:    finalItemsTotal,
+          amount:        fareInfo.total + finalItemsTotal,
           vip:           isFastService,
           address:       address,
           lat:           lat,
@@ -3706,13 +4168,23 @@
           const orderId = data.orderId || 'PW-???';
           const otp = data.otp || String(Math.floor(1000 + Math.random() * 9000));
           populateConfirmScreen(orderId, otp);
+          if (pendingItemsSyncQueued) {
+            pendingItemsSyncQueued = false;
+            syncExtraItemsToServer(orderId, currentOrderExtraItems);
+          } else if (data.order && Array.isArray(data.order.extraItems)) {
+            if (typeof data.order.baseAmount === 'number') currentOrderBaseAmount = data.order.baseAmount;
+            currentOrderExtraItems = cloneExtraItems(data.order.extraItems);
+            syncConfirmedOrderItemsUI();
+          }
           // Save to user's local booking history
           saveBookingToHistory({
             id: orderId,
             otp: otp,
             time: new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' }),
             status: 'pending',
-            ...payload
+            ...payload,
+            extraItems: cloneExtraItems(currentOrderExtraItems),
+            amount: currentOrderBaseAmount + calcExtraItemsTotal(currentOrderExtraItems)
           });
           // Start live mechanic tracking
           startCustomerTracking(orderId, lat, lng);
@@ -3968,7 +4440,22 @@
             }
             if (!data || !data.order) return;
             const o = data.order;
-            updateBookingHistoryStatus(o.id, o.status, { amount: o.amount, otp: o.otp, cancelReason: o.cancelReason });
+            if (!isSavingExtraItems && !pendingItemsSyncQueued) {
+              const serverItems = cloneExtraItems(o.extraItems || []);
+              const srvBase = (typeof o.baseAmount === 'number')
+                ? o.baseAmount
+                : Math.max(0, Number(o.amount || 0) - calcExtraItemsTotal(serverItems));
+              if (srvBase > 0 || serverItems.length > 0) {
+                currentOrderBaseAmount = srvBase;
+                currentOrderExtraItems = serverItems;
+                syncConfirmedOrderItemsUI();
+              }
+              const trackAddBtn = document.getElementById('btn-tracking-add-item');
+              if (trackAddBtn) trackAddBtn.classList.toggle('hidden', o.status === 'done' || o.status === 'cancelled');
+              const confirmAddCard = document.getElementById('confirm-add-item-card');
+              if (confirmAddCard) confirmAddCard.classList.toggle('hidden', o.status === 'done' || o.status === 'cancelled');
+            }
+            updateBookingHistoryStatus(o.id, o.status, { amount: o.amount, extraItems: cloneExtraItems(o.extraItems || []), otp: o.otp, cancelReason: o.cancelReason });
             if (o.status === 'accepted' && !window.orderAcceptedNotified) {
               window.orderAcceptedNotified = true;
               triggerPushNotification(
@@ -4151,6 +4638,19 @@
           const data = JSON.parse(e.data);
           if (data && data.status === 'done') {
             handleOrderCompletedByAdmin(data);
+          }
+        } catch (err) {}
+      });
+
+      trackSSE.addEventListener('order-items-updated', e => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data && !isSavingExtraItems && !pendingItemsSyncQueued) {
+            if (Array.isArray(data.extraItems)) currentOrderExtraItems = cloneExtraItems(data.extraItems);
+            if (typeof data.amount === 'number') {
+              currentOrderBaseAmount = Math.max(0, data.amount - calcExtraItemsTotal(currentOrderExtraItems));
+            }
+            syncConfirmedOrderItemsUI();
           }
         } catch (err) {}
       });
@@ -5735,7 +6235,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=6')
+        navigator.serviceWorker.register('./sw.js?v=7')
           .then(reg => {
             if (reg) reg.update();
           })

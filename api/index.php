@@ -190,6 +190,34 @@ if ($route === 'orders' && $method === 'GET') {
     jsonResponse(getOrders());
 }
 
+function sanitizeExtraItems($raw) {
+    if (!is_array($raw)) return [];
+    $out = [];
+    foreach ($raw as $item) {
+        if (!is_array($item)) continue;
+        $name = mb_substr(trim((string)($item['name'] ?? '')), 0, 80, 'UTF-8');
+        if ($name === '') continue;
+        $qty = isset($item['qty']) ? (int)$item['qty'] : 1;
+        if ($qty < 1) $qty = 1;
+        if ($qty > 99) $qty = 99;
+        $price = isset($item['price']) && is_numeric($item['price']) ? (int)round((float)$item['price']) : 0;
+        if ($price < 0) $price = 0;
+        if ($price > 100000) $price = 100000;
+        $id = substr(trim((string)($item['id'] ?? ('item-' . (count($out) + 1)))), 0, 48);
+        $out[] = ['id' => $id, 'name' => $name, 'qty' => $qty, 'price' => $price];
+        if (count($out) >= 30) break;
+    }
+    return $out;
+}
+
+function calcItemsTotal($items) {
+    $sum = 0;
+    foreach ($items as $it) {
+        $sum += ((int)($it['price'] ?? 0)) * ((int)($it['qty'] ?? 1));
+    }
+    return $sum;
+}
+
 // ── POST /api/book ───────────────────────────────────────
 if ($route === 'book' && $method === 'POST') {
     $body = getRequestBody();
@@ -236,6 +264,14 @@ if ($route === 'book' && $method === 'POST') {
     $orderId = 'PW-' . $counter;
     $otp = (string)rand(1000, 9999);
 
+    $extraItems = sanitizeExtraItems($body['extraItems'] ?? []);
+    $itemsTotal = calcItemsTotal($extraItems);
+    $rawAmount = (int)round((float)($body['amount'] ?? 0));
+    $baseAmount = isset($body['baseAmount']) && is_numeric($body['baseAmount']) && (float)$body['baseAmount'] >= 0
+        ? (int)round((float)$body['baseAmount'])
+        : max(0, $rawAmount - $itemsTotal);
+    $totalAmount = $baseAmount + $itemsTotal;
+
     $order = [
         'id'              => $orderId,
         'otp'             => $otp,
@@ -248,7 +284,10 @@ if ($route === 'book' && $method === 'POST') {
         'vehicleNumber' => $body['vehicleNumber'] ?? 'नहीं बताया',
         'distanceKm'    => (float)($body['distanceKm'] ?? 0),
         'distance'      => (float)($body['distanceKm'] ?? 0),
-        'amount'        => (int)($body['amount'] ?? 0),
+        'baseAmount'    => $baseAmount,
+        'extraItems'    => $extraItems,
+        'itemsTotal'    => $itemsTotal,
+        'amount'        => $totalAmount,
         'vip'           => (bool)($body['vip'] ?? false),
         'address'       => $body['address'] ?? 'वर्तमान स्थान',
         'lat'           => (float)($body['lat'] ?? 31.3302174),
@@ -296,6 +335,47 @@ if ($route === 'order-status' && $method === 'POST') {
         jsonResponse(['success' => true, 'order' => $found]);
     } else {
         jsonResponse(['error' => 'Order not found'], 404);
+    }
+}
+
+// ── POST /api/order-items ───────────────────────────────
+if ($route === 'order-items' && $method === 'POST') {
+    $body = getRequestBody();
+    $orderId = trim((string)($body['orderId'] ?? ($body['id'] ?? '')));
+    if ($orderId === '') {
+        jsonResponse(['success' => false, 'error' => 'orderId required'], 400);
+    }
+    $orders = getOrders();
+    $updatedOrder = null;
+
+    foreach ($orders as &$o) {
+        if (($o['id'] ?? '') === $orderId) {
+            $st = $o['status'] ?? 'pending';
+            if ($st === 'done' || $st === 'cancelled') {
+                jsonResponse(['success' => false, 'error' => 'Cannot add items to completed or cancelled order'], 400);
+            }
+            $oldItemsTotal = calcItemsTotal(sanitizeExtraItems($o['extraItems'] ?? []));
+            $baseAmount = isset($o['baseAmount']) && is_numeric($o['baseAmount']) && (float)$o['baseAmount'] >= 0
+                ? (int)round((float)$o['baseAmount'])
+                : max(0, (int)round((float)($o['amount'] ?? 0)) - $oldItemsTotal);
+            $extraItems = sanitizeExtraItems($body['extraItems'] ?? []);
+            $itemsTotal = calcItemsTotal($extraItems);
+
+            $o['baseAmount'] = $baseAmount;
+            $o['extraItems'] = $extraItems;
+            $o['itemsTotal'] = $itemsTotal;
+            $o['amount'] = $baseAmount + $itemsTotal;
+            $o['updatedAt'] = time() * 1000;
+            $updatedOrder = $o;
+            break;
+        }
+    }
+
+    if ($updatedOrder !== null) {
+        saveOrders($orders);
+        jsonResponse(['success' => true, 'orderId' => $orderId, 'order' => $updatedOrder], 200);
+    } else {
+        jsonResponse(['success' => false, 'error' => 'Order not found'], 404);
     }
 }
 

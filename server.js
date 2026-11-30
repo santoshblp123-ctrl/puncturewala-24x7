@@ -269,6 +269,24 @@ const server = http.createServer(async (req, res) => {
   // CORS preflight
   if (method === 'OPTIONS') { cors(res); res.writeHead(204); res.end(); return; }
 
+  function sanitizeExtraItems(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') continue;
+      const name = String(item.name || '').trim().slice(0, 80);
+      if (!name) continue;
+      const qtyRaw = parseInt(item.qty, 10);
+      const qty = Number.isFinite(qtyRaw) ? Math.max(1, Math.min(99, qtyRaw)) : 1;
+      const priceRaw = Number(item.price);
+      const price = (Number.isFinite(priceRaw) && priceRaw >= 0) ? Math.min(100000, Math.round(priceRaw)) : 0;
+      const id = String(item.id || ('item-' + (out.length + 1))).trim().slice(0, 48);
+      out.push({ id, name, qty, price });
+      if (out.length >= 30) break;
+    }
+    return out;
+  }
+
   // ── POST /api/book ──────────────────────────────────────────────────────
   if (path === '/api/book' && method === 'POST') {
     if (vanStatus.appOnline === false) {
@@ -316,6 +334,15 @@ const server = http.createServer(async (req, res) => {
     const otp = String(Math.floor(1000 + Math.random() * 9000));
     otpStore[orderId] = { otp, verified: false, createdAt: Date.now() };
 
+    const extraItems = sanitizeExtraItems(body.extraItems);
+    const itemsTotal = extraItems.reduce((s, it) => s + (it.price * it.qty), 0);
+    const rawAmount = Number(body.amount);
+    const rawBase = Number(body.baseAmount);
+    const baseAmount = (Number.isFinite(rawBase) && rawBase >= 0)
+      ? Math.round(rawBase)
+      : Math.max(0, (Number.isFinite(rawAmount) ? Math.round(rawAmount) : 0) - itemsTotal);
+    const totalAmount = baseAmount + itemsTotal;
+
     const order = {
       id:          orderId,
       otp:         otp,
@@ -328,7 +355,10 @@ const server = http.createServer(async (req, res) => {
       vehicleNumber: body.vehicleNumber || 'नहीं बताया',
       distanceKm:    body.distanceKm    || 0,
       distance:    body.distanceKm  || 0,   // alias for admin
-      amount:      body.amount      || 0,
+      baseAmount:  baseAmount,
+      extraItems:  extraItems,
+      itemsTotal:  itemsTotal,
+      amount:      totalAmount,
       vip:         body.vip         || false,
       address:     body.address     || 'लोकेशन अज्ञात',
       lat:         body.lat         || null,
@@ -973,6 +1003,41 @@ const server = http.createServer(async (req, res) => {
 
     console.log(`[STATUS] ${order.id} → ${body.status}`);
     return json(res, { success: true, order });
+  }
+
+  // ── POST /api/order-items (Add/update extra items on confirmed order) ───
+  if (path === '/api/order-items' && method === 'POST') {
+    const body = await readBody(req);
+    const orderId = String(body.orderId || body.id || '').trim();
+    if (!orderId) return json(res, { success: false, error: 'orderId required' }, 400);
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return json(res, { success: false, error: 'Order not found' }, 404);
+    if (order.status === 'done' || order.status === 'cancelled') {
+      return json(res, { success: false, error: 'Cannot add items to completed or cancelled order' }, 400);
+    }
+
+    const oldItemsTotal = sanitizeExtraItems(order.extraItems).reduce((s, it) => s + (it.price * it.qty), 0);
+    const baseAmount = (typeof order.baseAmount === 'number' && Number.isFinite(order.baseAmount) && order.baseAmount >= 0)
+      ? Math.round(order.baseAmount)
+      : Math.max(0, Math.round(Number(order.amount || 0)) - oldItemsTotal);
+    const extraItems = sanitizeExtraItems(body.extraItems);
+    const itemsTotal = extraItems.reduce((s, it) => s + (it.price * it.qty), 0);
+
+    order.baseAmount = baseAmount;
+    order.extraItems = extraItems;
+    order.itemsTotal = itemsTotal;
+    order.amount = baseAmount + itemsTotal;
+    order.updatedAt = Date.now();
+    saveOrdersToDisk();
+
+    pushToAdmin('order-updated', order);
+    pushToAdmin('all-orders', orders);
+    const trackClients = customerClients[order.id] || [];
+    const itemsPayload = `event: order-items-updated\ndata: ${JSON.stringify({ orderId: order.id, extraItems, itemsTotal, amount: order.amount })}\n\n`;
+    trackClients.forEach(c => { try { c.write(itemsPayload); } catch {} });
+
+    console.log(`[ORDER ITEMS] ${order.id} | ${extraItems.length} item(s) | Total ₹${order.amount}`);
+    return json(res, { success: true, orderId: order.id, order });
   }
 
   // ── GET /api/events  (SSE — Admin & Customer listen here) ────────────────
