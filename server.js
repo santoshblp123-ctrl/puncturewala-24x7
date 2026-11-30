@@ -63,6 +63,104 @@ function loadMechanicsFromDisk() {
 }
 loadMechanicsFromDisk();
 
+function normalizeUserEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function normalizeUserPhoneKey(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length >= 10) return digits.slice(-10);
+  return '';
+}
+
+function formatCanonicalUserPhone(phone) {
+  const key = normalizeUserPhoneKey(phone);
+  return key ? `+91 ${key}` : String(phone || '').trim();
+}
+
+function getNextUserId(list) {
+  let maxNum = 1000;
+  for (const u of (list || [])) {
+    const m = /^USR-(\d+)$/i.exec(String(u && u.id || '').trim());
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  }
+  return 'USR-' + (maxNum + 1);
+}
+
+function findUserByIdentity(list, { email = '', phoneKey = '', uid = '', id = '', excludeId = '' } = {}) {
+  const arr = list || [];
+  if (email) {
+    const byEmail = arr.find(u => (!excludeId || u.id !== excludeId) && normalizeUserEmail(u.email) === email);
+    if (byEmail) return byEmail;
+  }
+  if (phoneKey) {
+    const byPhone = arr.find(u => (!excludeId || u.id !== excludeId) && normalizeUserPhoneKey(u.phone) === phoneKey);
+    if (byPhone) return byPhone;
+  }
+  if (uid) {
+    const byUid = arr.find(u => (!excludeId || u.id !== excludeId) && String(u.uid || '').trim() === uid);
+    if (byUid) return byUid;
+  }
+  if (id) {
+    const byId = arr.find(u => (!excludeId || u.id !== excludeId) && String(u.id || '').trim() === id);
+    if (byId) return byId;
+  }
+  return null;
+}
+
+function deduplicateUsersList(rawList) {
+  const list = Array.isArray(rawList) ? rawList : [];
+  let changed = false;
+  const merged = [];
+  // Iterate oldest-first so earliest created account retains canonical ID & UID
+  for (let i = list.length - 1; i >= 0; i--) {
+    const item = list[i];
+    if (!item || typeof item !== 'object') {
+      changed = true;
+      continue;
+    }
+    const email = normalizeUserEmail(item.email);
+    const phoneKey = normalizeUserPhoneKey(item.phone);
+    const uid = String(item.uid || '').trim();
+    const canonPhone = phoneKey ? `+91 ${phoneKey}` : String(item.phone || '').trim();
+    const existing = findUserByIdentity(merged, { email, phoneKey, uid });
+    if (existing) {
+      const aFirst = Number(existing.firstLogin) || 0;
+      const bFirst = Number(item.firstLogin) || 0;
+      if (bFirst > 0 && (aFirst === 0 || bFirst < aFirst)) existing.firstLogin = bFirst;
+      existing.lastLogin = Math.max(Number(existing.lastLogin) || 0, Number(item.lastLogin) || 0) || existing.lastLogin;
+      existing.loginCount = (Number(existing.loginCount) || 1) + (Number(item.loginCount) || 1);
+      existing.totalOrders = (Number(existing.totalOrders) || 0) + (Number(item.totalOrders) || 0);
+      const itemName = String(item.name || '').trim();
+      if ((!existing.name || existing.name === 'ग्राहक') && itemName && itemName !== 'ग्राहक') {
+        existing.name = itemName;
+      }
+      if (!existing.email && email) existing.email = email;
+      if (!existing.phone && canonPhone) existing.phone = canonPhone;
+      if (!existing.photoURL && item.photoURL) existing.photoURL = String(item.photoURL).trim();
+      if (!existing.defaultVehicle && item.defaultVehicle) existing.defaultVehicle = String(item.defaultVehicle).trim();
+      changed = true;
+      continue;
+    }
+    const copy = { ...item };
+    if (email && copy.email !== email) { copy.email = email; changed = true; }
+    if (canonPhone && copy.phone !== canonPhone) { copy.phone = canonPhone; changed = true; }
+    merged.unshift(copy);
+  }
+  const seenIds = new Set();
+  for (let i = merged.length - 1; i >= 0; i--) {
+    if (!merged[i].id || seenIds.has(merged[i].id)) {
+      merged[i].id = getNextUserId(merged);
+      changed = true;
+    }
+    seenIds.add(merged[i].id);
+  }
+  return { list: merged, changed };
+}
+
 function saveUsersToDisk() {
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -75,7 +173,13 @@ function loadUsersFromDisk() {
     if (fs.existsSync(USERS_FILE)) {
       const raw = fs.readFileSync(USERS_FILE, 'utf8');
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) users = parsed;
+      if (Array.isArray(parsed)) {
+        const deduped = deduplicateUsersList(parsed);
+        users = deduped.list;
+        if (deduped.changed) {
+          saveUsersToDisk();
+        }
+      }
     }
   } catch(e) {}
 }
@@ -537,61 +641,189 @@ const server = http.createServer(async (req, res) => {
     return json(res, { success: true, orderId });
   }
 
-  // ── POST /api/user-login (Track registered / logged-in users) ─────────────
+  // ── GET /api/check-user (Check if account already exists — prevents duplicates) ──
+  if (path === '/api/check-user' && method === 'GET') {
+    const qEmail = normalizeUserEmail(parsed.query.email || '');
+    const qPhoneKey = normalizeUserPhoneKey(parsed.query.phone || '');
+    const qUid = String(parsed.query.uid || '').trim();
+    if (!qEmail && !qPhoneKey && !qUid) {
+      return json(res, { success: true, exists: false, returningUser: false });
+    }
+    const foundUser = findUserByIdentity(users, { email: qEmail, phoneKey: qPhoneKey, uid: qUid });
+    if (foundUser) {
+      return json(res, {
+        success: true,
+        exists: true,
+        returningUser: true,
+        duplicate: true,
+        user: {
+          id: foundUser.id,
+          uid: foundUser.uid,
+          name: foundUser.name,
+          email: foundUser.email,
+          phone: foundUser.phone,
+          provider: foundUser.provider,
+          firstLogin: foundUser.firstLogin,
+          lastLogin: foundUser.lastLogin,
+          loginCount: foundUser.loginCount || 1,
+          totalOrders: foundUser.totalOrders || 0
+        }
+      });
+    }
+    return json(res, { success: true, exists: false, returningUser: false });
+  }
+
+  // ── POST /api/user-login (Track registered / logged-in users — no duplicates) ──
   if (path === '/api/user-login' && method === 'POST') {
     const body = await readBody(req);
-    const email = String(body.email || '').trim().toLowerCase();
-    const phone = String(body.phone || '').trim();
+    const email = normalizeUserEmail(body.email || '');
+    const rawPhone = String(body.phone || '').trim();
+    const phoneKey = normalizeUserPhoneKey(rawPhone);
+    const phone = phoneKey ? `+91 ${phoneKey}` : rawPhone;
     const uid = String(body.uid || '').trim();
-    const name = String(body.name || '').trim() || (email ? email.split('@')[0] : 'ग्राहक');
+    const id = String(body.id || '').trim();
+    const incomingName = String(body.name || '').trim();
+    const name = incomingName || (email ? email.split('@')[0] : 'ग्राहक');
     const photoURL = String(body.photoURL || body.picture || '').trim();
     const provider = String(body.provider || (email ? 'google' : 'phone')).trim();
     const device = String(body.device || 'Android App').trim();
+    const mode = String(body.mode || 'login').trim().toLowerCase();
+    const defaultVehicle = String(body.defaultVehicle || '').trim().toUpperCase();
 
-    let existing = null;
-    if (uid) {
-      existing = users.find(u => u.uid === uid);
-    }
-    if (!existing && email) {
-      existing = users.find(u => u.email && u.email.toLowerCase() === email);
-    }
-    if (!existing && phone) {
-      existing = users.find(u => u.phone && u.phone === phone);
+    if (!email && !phoneKey && !uid && !id) {
+      return json(res, { success: false, error: 'Valid phone number, email, or uid is required.' }, 400);
     }
 
     const now = Date.now();
-    if (existing) {
-      existing.lastLogin = now;
-      existing.loginCount = (existing.loginCount || 1) + 1;
-      if (name && name !== 'ग्राहक') existing.name = name;
-      if (photoURL) existing.photoURL = photoURL;
-      if (phone && !existing.phone) existing.phone = phone;
-      if (email && !existing.email) existing.email = email;
-      existing.provider = provider || existing.provider;
-      existing.device = device || existing.device;
-    } else {
-      const newUser = {
-        id: 'USR-' + (1001 + users.length),
-        uid: uid || ('usr_' + now),
-        name,
-        email,
-        phone,
-        photoURL,
-        provider,
-        firstLogin: now,
-        lastLogin: now,
-        loginCount: 1,
-        totalOrders: 0,
-        device
-      };
-      users.unshift(newUser);
-      existing = newUser;
+
+    if (mode === 'profile-update') {
+      const target = findUserByIdentity(users, { id, uid, email, phoneKey });
+      if (!target) {
+        return json(res, { success: false, error: 'Account not found.' }, 404);
+      }
+      if (phoneKey) {
+        const phoneOwner = findUserByIdentity(users, { phoneKey, excludeId: target.id });
+        if (phoneOwner) {
+          return json(res, {
+            success: false,
+            duplicate: true,
+            conflictField: 'phone',
+            error: 'यह मोबाइल नंबर पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+          }, 409);
+        }
+      }
+      if (email) {
+        const emailOwner = findUserByIdentity(users, { email, excludeId: target.id });
+        if (emailOwner) {
+          return json(res, {
+            success: false,
+            duplicate: true,
+            conflictField: 'email',
+            error: 'यह ईमेल पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+          }, 409);
+        }
+      }
+      if (incomingName && incomingName !== 'ग्राहक') {
+        target.name = incomingName;
+        target.customNameEdited = true;
+      }
+      if (phone) target.phone = phone;
+      if (defaultVehicle) target.defaultVehicle = defaultVehicle;
+      target.lastLogin = now;
+      saveUsersToDisk();
+      pushToAdmin('all-users', users);
+      return json(res, {
+        success: true,
+        returningUser: true,
+        isNewUser: false,
+        duplicate: false,
+        user: target,
+        totalUsers: users.length
+      });
     }
 
+    let existing = findUserByIdentity(users, { email, phoneKey, uid, id });
+
+    if (existing) {
+      const isExplicitLogin = mode !== 'session-sync';
+      if (isExplicitLogin) {
+        existing.loginCount = (existing.loginCount || 1) + 1;
+      }
+      existing.lastLogin = now;
+
+      // Preserve existing registered name so duplicate-number attempts don't overwrite real account name
+      if ((!existing.name || existing.name === 'ग्राहक') && incomingName && incomingName !== 'ग्राहक') {
+        existing.name = incomingName;
+      } else if (provider === 'google' && !existing.customNameEdited && incomingName && incomingName !== 'ग्राहक') {
+        existing.name = incomingName;
+      }
+
+      if (photoURL) existing.photoURL = photoURL;
+      if (phoneKey) {
+        const canonExistingKey = normalizeUserPhoneKey(existing.phone);
+        if (!canonExistingKey) {
+          const otherPhoneOwner = findUserByIdentity(users, { phoneKey, excludeId: existing.id });
+          if (!otherPhoneOwner) existing.phone = `+91 ${phoneKey}`;
+        } else {
+          existing.phone = `+91 ${canonExistingKey}`;
+        }
+      }
+      if (email && !existing.email) {
+        const otherEmailOwner = findUserByIdentity(users, { email, excludeId: existing.id });
+        if (!otherEmailOwner) existing.email = email;
+      }
+      if (!existing.provider && provider) existing.provider = provider;
+      if (device) existing.device = device;
+
+      saveUsersToDisk();
+      pushToAdmin('all-users', users);
+      if (isExplicitLogin) {
+        pushToAdmin('user-login', { ...existing, returningUser: true, isNewUser: false });
+      }
+      console.log(`[USER RETURNING LOGIN] ${existing.name} (${existing.id}) | Logins: ${existing.loginCount} | Total: ${users.length}`);
+      return json(res, {
+        success: true,
+        returningUser: true,
+        isNewUser: false,
+        duplicate: true,
+        message: `Welcome back, ${existing.name}!`,
+        user: existing,
+        totalUsers: users.length
+      });
+    }
+
+    if (mode === 'session-sync' && !phoneKey && !email) {
+      return json(res, { success: false, returningUser: false, isNewUser: false });
+    }
+
+    const newUser = {
+      id: getNextUserId(users),
+      uid: uid || (phoneKey ? `phone_${phoneKey}` : `usr_${now}`),
+      name,
+      email,
+      phone,
+      photoURL,
+      provider,
+      firstLogin: now,
+      lastLogin: now,
+      loginCount: 1,
+      totalOrders: 0,
+      device
+    };
+    users.unshift(newUser);
     saveUsersToDisk();
     pushToAdmin('all-users', users);
-    console.log(`[USER LOGIN] ${existing.name} (${existing.provider}) - Total users: ${users.length}`);
-    return json(res, { success: true, user: existing, totalUsers: users.length });
+    pushToAdmin('user-login', { ...newUser, returningUser: false, isNewUser: true });
+    console.log(`[NEW USER REGISTERED] ${newUser.name} (${newUser.id}, ${newUser.provider}) - Total users: ${users.length}`);
+    return json(res, {
+      success: true,
+      returningUser: false,
+      isNewUser: true,
+      duplicate: false,
+      message: `Welcome, ${newUser.name}!`,
+      user: newUser,
+      totalUsers: users.length
+    });
   }
 
   // ── GET /api/users (Admin gets all logged-in users) ───────────────────────

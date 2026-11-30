@@ -449,6 +449,20 @@
     <!-- Main Screens View Area -->
     <main id="screen-container" class="flex-1 overflow-y-auto relative no-scrollbar pb-2 sm:pb-3">
 
+      <!-- 👋 Welcome Back Banner (Shown when existing registered user logs in again) -->
+      <div id="welcome-back-banner" class="hidden mx-3 sm:mx-4 mt-2 mb-1 bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 border border-emerald-500/50 rounded-2xl p-3 flex items-center justify-between gap-2.5 text-white shadow-lg animate-fade-in z-20 relative">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center text-base font-black shrink-0 shadow-xs">👋</div>
+          <div class="min-w-0">
+            <p id="welcome-back-title" class="font-black text-xs sm:text-sm text-emerald-300 truncate">Welcome back!</p>
+            <p id="welcome-back-subtitle" class="text-[10.5px] text-slate-300 truncate mt-0.5">आपका खाता पहले से पंजीकृत है — सुरक्षित रूप से लॉगिन हो गया।</p>
+          </div>
+        </div>
+        <button type="button" onclick="dismissWelcomeBackBanner()" class="text-slate-400 hover:text-white p-1.5 rounded-lg text-xs shrink-0 cursor-pointer" title="बंद करें">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
       <!-- 🔔 Notification Enable Banner -->
       <div id="notif-permission-bar" class="hidden mx-3 sm:mx-4 mt-2 mb-1 bg-gradient-to-r from-amber-500/10 via-amber-500/20 to-amber-500/10 border border-amber-500/40 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2.5 text-xs shadow-xs animate-fade-in z-20 relative">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -1010,8 +1024,8 @@
             </div>
           </div>
 
-          <!-- 🔐 Service Verification OTP Card (Shown ONLY when Mechanic sends OTP from Admin App) -->
-          <div id="confirm-otp-waiting" class="bg-slate-900 border border-amber-400/40 rounded-2xl p-3.5 text-white shadow-sm flex items-center justify-between gap-3">
+          <!-- 🔐 Service Verification OTP Card (Hidden completely until Mechanic sends OTP from Admin App) -->
+          <div id="confirm-otp-waiting" class="hidden bg-slate-900 border border-amber-400/40 rounded-2xl p-3.5 text-white shadow-sm items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg shrink-0">
                 <i class="fa-solid fa-lock"></i>
@@ -1202,8 +1216,8 @@
             </a>
           </div>
 
-          <!-- 🔐 Service Verification OTP Card (Tracking Screen — Hidden until Mechanic sends OTP) -->
-          <div id="tracking-otp-waiting" class="bg-slate-900 border border-amber-400/40 rounded-2xl p-3.5 text-white shadow-sm flex items-center justify-between gap-2.5">
+          <!-- 🔐 Service Verification OTP Card (Tracking Screen — Hidden completely until Mechanic sends OTP) -->
+          <div id="tracking-otp-waiting" class="hidden bg-slate-900 border border-amber-400/40 rounded-2xl p-3.5 text-white shadow-sm items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm shrink-0">
                 <i class="fa-solid fa-lock"></i>
@@ -1376,13 +1390,17 @@
             <label class="text-[11px] font-semibold text-slate-400 block mb-1">10-अंकों का मोबाइल नंबर</label>
             <div class="relative">
               <span class="absolute left-3.5 top-2.5 text-sm text-slate-400 font-semibold">+91</span>
-              <input type="tel" id="quick-cust-phone" maxlength="10" placeholder="9876543210" class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-12 pr-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 font-mono">
+              <input type="tel" id="quick-cust-phone" maxlength="14" oninput="handleQuickPhoneInput(this)" placeholder="9876543210" class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-12 pr-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 font-mono">
             </div>
+          </div>
+          <div id="quick-phone-existing-notice" class="hidden bg-emerald-950/80 border border-emerald-500/40 rounded-xl p-2.5 text-[11px] text-emerald-300 font-semibold leading-snug flex items-start gap-2">
+            <i class="fa-solid fa-user-check text-emerald-400 mt-0.5 shrink-0"></i>
+            <span id="quick-phone-existing-text"></span>
           </div>
         </div>
         <div class="flex gap-2.5 pt-2">
           <button type="button" onclick="closeQuickPhoneLoginModal()" class="flex-1 bg-slate-800 text-slate-300 font-bold py-2.5 rounded-xl text-xs hover:bg-slate-700 transition">रद्द करें</button>
-          <button type="button" onclick="submitQuickPhoneLogin()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition">लॉगिन करें ➔</button>
+          <button id="quick-phone-submit-btn" type="button" onclick="submitQuickPhoneLogin()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition">लॉगिन करें ➔</button>
         </div>
       </div>
     </div>
@@ -2220,21 +2238,33 @@
       return fallback || key;
     }
 
-    function showToast(msg) {
+    function showToast(msg, type = 'info', duration = 3000) {
       if (!msg) return;
+      if (typeof type === 'number') {
+        duration = type;
+        type = 'info';
+      }
       let t = document.getElementById('pw-toast-box');
       if (!t) {
         t = document.createElement('div');
         t.id = 'pw-toast-box';
-        t.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[9999] bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-full shadow-2xl border border-slate-700 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2';
         document.body.appendChild(t);
       }
+      let colorCls = 'bg-slate-900 text-white border-slate-700';
+      if (type === 'error') {
+        colorCls = 'bg-red-950 text-red-100 border-red-500/70';
+      } else if (type === 'welcome' || type === 'success') {
+        colorCls = 'bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-emerald-200 border-emerald-500/70';
+      } else if (type === 'warn') {
+        colorCls = 'bg-amber-950 text-amber-100 border-amber-500/70';
+      }
+      t.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[9999] ${colorCls} font-bold text-xs px-4 py-2.5 rounded-2xl shadow-2xl border pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 max-w-[92vw] text-center`;
       t.innerText = msg;
       t.classList.remove('opacity-0', '-translate-y-2');
       clearTimeout(t._timer);
       t._timer = setTimeout(() => {
         t.classList.add('opacity-0', '-translate-y-2');
-      }, 2500);
+      }, duration);
     }
 
     function setAppLanguage(lang, silent = false) {
@@ -2314,21 +2344,155 @@
     let firebaseAuth = null;
     let isFirebaseInit = false;
     let currentUser = null;
+    let isHandlingGoogleAuth = false;
+    let welcomeBannerTimer = null;
+    let quickPhoneCheckTimer = null;
 
-    function handleAuthUser(u) {
-      if (!u) return;
-      const user = {
-        name:     u.displayName || (u.email ? u.email.split('@')[0] : 'ग्राहक'),
-        email:    u.email || '',
-        phone:    u.phoneNumber || '',
-        picture:  u.photoURL || null,
-        initials: (u.displayName || u.email || 'ग्राहक').slice(0, 2).toUpperCase(),
-        color:    '#4285f4',
-        provider: 'google',
-        uid:      u.uid
+    function normalizeClientPhoneDigits(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (digits.length > 10) return digits.slice(-10);
+      return digits;
+    }
+
+    function getKnownLocalAccountsMap() {
+      try {
+        return JSON.parse(localStorage.getItem('pw_known_accounts_v1') || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveKnownLocalAccount(user) {
+      if (!user) return;
+      try {
+        const map = getKnownLocalAccountsMap();
+        const phoneKey = normalizeClientPhoneDigits(user.phone || '');
+        const emailKey = String(user.email || '').trim().toLowerCase();
+        if (phoneKey.length === 10) map['phone:' + phoneKey] = user;
+        if (emailKey) map['email:' + emailKey] = user;
+        localStorage.setItem('pw_known_accounts_v1', JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function findKnownLocalAccount({ email = '', phoneDigits = '' } = {}) {
+      const map = getKnownLocalAccountsMap();
+      const emailKey = String(email || '').trim().toLowerCase();
+      if (emailKey && map['email:' + emailKey]) return map['email:' + emailKey];
+      if (phoneDigits && phoneDigits.length === 10 && map['phone:' + phoneDigits]) return map['phone:' + phoneDigits];
+      return null;
+    }
+
+    function mergeServerUserIntoLocal(baseUser, serverUser) {
+      if (!serverUser) return baseUser;
+      const mergedName = serverUser.name || baseUser.name || 'ग्राहक';
+      return {
+        ...baseUser,
+        id: serverUser.id || baseUser.id || '',
+        uid: serverUser.uid || baseUser.uid || '',
+        name: mergedName,
+        email: serverUser.email || baseUser.email || '',
+        phone: serverUser.phone || baseUser.phone || '',
+        picture: serverUser.photoURL || baseUser.picture || null,
+        provider: serverUser.provider || baseUser.provider || 'phone',
+        loginCount: Number(serverUser.loginCount) || Number(baseUser.loginCount) || 1,
+        totalOrders: Number(serverUser.totalOrders) || 0,
+        defaultVehicle: serverUser.defaultVehicle || baseUser.defaultVehicle || '',
+        initials: mergedName.slice(0, 2).toUpperCase()
       };
-      loginUser(user);
-      showToast(`✅ Google से सफलतापूर्वक साइन इन हुआ: ${user.name}`);
+    }
+
+    function dismissWelcomeBackBanner() {
+      const banner = document.getElementById('welcome-back-banner');
+      if (banner) banner.classList.add('hidden');
+      clearTimeout(welcomeBannerTimer);
+    }
+
+    function showWelcomeBackUI(user, serverResp = null, opts = {}) {
+      if (!user) return;
+      try { sessionStorage.setItem('pw_session_welcomed', '1'); } catch (e) {}
+      const displayName = user.name || 'ग्राहक';
+      const firstName = displayName.split(' ')[0] || displayName;
+      const visits = Number((serverResp && serverResp.user && serverResp.user.loginCount) || user.loginCount || 2);
+      const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
+
+      const greeting = document.getElementById('header-user-greeting');
+      if (greeting) {
+        greeting.dataset.welcomeLocked = String(Date.now() + 8000);
+        greeting.textContent = `Welcome back, ${firstName}! 👋`;
+      }
+
+      const banner = document.getElementById('welcome-back-banner');
+      const titleEl = document.getElementById('welcome-back-title');
+      const subEl = document.getElementById('welcome-back-subtitle');
+      if (banner && titleEl && subEl) {
+        titleEl.textContent = `Welcome back, ${displayName}! 👋`;
+        subEl.textContent = isEn
+          ? `Already registered account • Login #${visits} (No duplicate created)`
+          : `आपका खाता पहले से पंजीकृत है • लॉगिन #${visits} (डुप्लीकेट खाता नहीं बना)`;
+        banner.classList.remove('hidden');
+        clearTimeout(welcomeBannerTimer);
+        welcomeBannerTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 7500);
+      }
+
+      const toastMsg = isEn
+        ? `👋 Welcome back, ${displayName}! Signed in to your existing account`
+        : `👋 Welcome back, ${displayName}! पहले से बने खाते में दोबारा लॉगिन हो गया`;
+      showToast(toastMsg, 'welcome', 4800);
+
+      if (opts.explicit && typeof addCustNotification === 'function') {
+        addCustNotification({
+          title: `👋 Welcome back, ${displayName}!`,
+          body: isEn
+            ? 'Your existing account was restored safely. Duplicate account creation was prevented.'
+            : 'आपका पुराना खाता सुरक्षित रूप से खुल गया है। डुप्लीकेट अकाउंट नहीं बन सकता।',
+          type: 'info'
+        });
+      }
+    }
+
+    async function handleAuthUser(u, opts = {}) {
+      if (!u) return;
+      if (!opts.explicit && currentUser && currentUser.uid === u.uid) return;
+      if (isHandlingGoogleAuth) return;
+      isHandlingGoogleAuth = true;
+
+      try {
+        const baseUser = {
+          name:     u.displayName || (u.email ? u.email.split('@')[0] : 'ग्राहक'),
+          email:    (u.email || '').trim().toLowerCase(),
+          phone:    u.phoneNumber || '',
+          picture:  u.photoURL || null,
+          initials: (u.displayName || u.email || 'ग्राहक').slice(0, 2).toUpperCase(),
+          color:    '#4285f4',
+          provider: 'google',
+          uid:      u.uid
+        };
+
+        const mode = opts.explicit ? 'login' : 'session-sync';
+        const resp = await syncUserLoginToServer(baseUser, mode);
+        const serverUser = (resp && resp.success && resp.user) ? resp.user : null;
+        const knownOffline = (!serverUser) ? findKnownLocalAccount({ email: baseUser.email }) : null;
+        const finalUser = serverUser
+          ? mergeServerUserIntoLocal(baseUser, serverUser)
+          : (knownOffline ? { ...knownOffline, ...baseUser, name: knownOffline.name || baseUser.name } : baseUser);
+
+        const wasReturning = Boolean((resp && resp.returningUser) || knownOffline);
+        loginUser(finalUser, { skipSync: true });
+
+        if (opts.explicit) {
+          if (wasReturning) {
+            showWelcomeBackUI(finalUser, resp, { explicit: true });
+          } else {
+            showToast(`✅ Google से नया खाता बन गया! स्वागत है: ${finalUser.name}`, 'success', 3500);
+          }
+        } else if (wasReturning && !sessionStorage.getItem('pw_session_welcomed')) {
+          showWelcomeBackUI(finalUser, resp, { explicit: false });
+        }
+      } finally {
+        isHandlingGoogleAuth = false;
+      }
     }
 
     function initFirebase() {
@@ -2385,7 +2549,7 @@
       firebaseAuth.signInWithPopup(provider)
         .then(result => {
           if (result && result.user) {
-            handleAuthUser(result.user);
+            return handleAuthUser(result.user, { explicit: true });
           }
         })
         .catch(err => {
@@ -2457,12 +2621,25 @@
         if (saved) {
           currentUser = JSON.parse(saved);
           if (currentUser && currentUser.name) {
+            saveKnownLocalAccount(currentUser);
             showApp(currentUser);
             hideLoginScreen();
-            syncUserLoginToServer(currentUser);
+            syncUserLoginToServer(currentUser, 'session-sync').then(resp => {
+              if (resp && resp.success && resp.user) {
+                currentUser = mergeServerUserIntoLocal(currentUser, resp.user);
+                try { localStorage.setItem('pw_user', JSON.stringify(currentUser)); } catch (e) {}
+                saveKnownLocalAccount(currentUser);
+                showApp(currentUser);
+                if (resp.returningUser && !sessionStorage.getItem('pw_session_welcomed')) {
+                  showWelcomeBackUI(currentUser, resp, { explicit: false });
+                }
+              }
+            });
             if (firebaseAuth) {
               firebaseAuth.onAuthStateChanged(u => {
-                if (u) handleAuthUser(u);
+                if (!isGoogleLoggingIn && !currentUser && u) {
+                  handleAuthUser(u, { explicit: false });
+                }
               });
             }
             return;
@@ -2476,17 +2653,18 @@
       if (firebaseAuth) {
         // 1. Official Firebase Auth Observer (Crucial for Mobile & Redirects)
         firebaseAuth.onAuthStateChanged(u => {
+          const wasRedirecting = Boolean(localStorage.getItem('pw_auth_redirecting'));
           localStorage.removeItem('pw_auth_redirecting');
-          if (u) {
-            handleAuthUser(u);
+          if (!isGoogleLoggingIn && !currentUser && u) {
+            handleAuthUser(u, { explicit: wasRedirecting });
           }
         });
 
         // 2. Also check redirect result
         firebaseAuth.getRedirectResult().then(result => {
           localStorage.removeItem('pw_auth_redirecting');
-          if (result && result.user) {
-            handleAuthUser(result.user);
+          if (result && result.user && !isGoogleLoggingIn) {
+            handleAuthUser(result.user, { explicit: true });
           }
         }).catch(err => {
           localStorage.removeItem('pw_auth_redirecting');
@@ -2501,7 +2679,18 @@
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
-        setTimeout(() => document.getElementById('quick-cust-name')?.focus(), 100);
+        const phoneInp = document.getElementById('quick-cust-phone');
+        const noticeEl = document.getElementById('quick-phone-existing-notice');
+        const btn = document.getElementById('quick-phone-submit-btn');
+        if (noticeEl) noticeEl.classList.add('hidden');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'लॉगिन करें ➔';
+        }
+        if (phoneInp && normalizeClientPhoneDigits(phoneInp.value).length === 10) {
+          handleQuickPhoneInput(phoneInp);
+        }
+        setTimeout(() => document.getElementById('quick-cust-phone')?.focus(), 100);
       }
     }
 
@@ -2513,58 +2702,146 @@
       }
     }
 
-    function submitQuickPhoneLogin() {
-      const name = (document.getElementById('quick-cust-name')?.value || '').trim() || 'ग्राहक';
-      const phoneInput = (document.getElementById('quick-cust-phone')?.value || '').trim();
-      if (!phoneInput || phoneInput.length < 10) {
+    function handleQuickPhoneInput(inputEl) {
+      if (!inputEl) return;
+      const digits = normalizeClientPhoneDigits(inputEl.value);
+      if (inputEl.value !== digits) {
+        inputEl.value = digits;
+      }
+      const noticeEl = document.getElementById('quick-phone-existing-notice');
+      const textEl = document.getElementById('quick-phone-existing-text');
+      const submitBtn = document.getElementById('quick-phone-submit-btn');
+      const nameInp = document.getElementById('quick-cust-name');
+
+      clearTimeout(quickPhoneCheckTimer);
+      if (digits.length < 10) {
+        if (noticeEl) noticeEl.classList.add('hidden');
+        if (submitBtn) submitBtn.textContent = 'लॉगिन करें ➔';
+        return;
+      }
+
+      const showExistingHint = (userObj) => {
+        if (!userObj || !noticeEl || !textEl) return;
+        const uname = userObj.name || 'ग्राहक';
+        textEl.textContent = `👋 यह नंबर "${uname}" के नाम से पहले से रजिस्टर्ड है — नया/डुप्लीकेट अकाउंट नहीं बनेगा, लॉगिन करने पर Welcome back मिलेगा!`;
+        noticeEl.classList.remove('hidden');
+        if (nameInp && !nameInp.value.trim() && uname !== 'ग्राहक') {
+          nameInp.value = uname;
+        }
+        if (submitBtn) submitBtn.textContent = 'Welcome Back • लॉगिन ➔';
+      };
+
+      const offlineMatch = findKnownLocalAccount({ phoneDigits: digits });
+      if (offlineMatch) showExistingHint(offlineMatch);
+
+      quickPhoneCheckTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${SERVER}/api/check-user?phone=${encodeURIComponent(digits)}&t=${Date.now()}`, { cache: 'no-store' });
+          const data = await res.json();
+          if (normalizeClientPhoneDigits(inputEl.value) !== digits) return;
+          if (data && data.exists && data.user) {
+            showExistingHint(data.user);
+          } else if (!offlineMatch) {
+            if (noticeEl) noticeEl.classList.add('hidden');
+            if (submitBtn) submitBtn.textContent = 'लॉगिन करें ➔';
+          }
+        } catch (e) {}
+      }, 180);
+    }
+
+    async function submitQuickPhoneLogin() {
+      const typedName = (document.getElementById('quick-cust-name')?.value || '').trim();
+      const rawPhone = (document.getElementById('quick-cust-phone')?.value || '').trim();
+      const digits = normalizeClientPhoneDigits(rawPhone);
+      if (digits.length !== 10) {
         showToast('⚠️ कृपया सही 10-अंकों का मोबाइल नंबर दर्ज करें', 'error');
         return;
       }
-      const user = {
-        name:     name,
+
+      const submitBtn = document.getElementById('quick-phone-submit-btn');
+      const prevBtnText = submitBtn ? submitBtn.textContent : 'लॉगिन करें ➔';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'जांच हो रही है...';
+      }
+
+      const baseUser = {
+        name:     typedName || 'ग्राहक',
         email:    '',
-        phone:    `+91 ${phoneInput}`,
+        phone:    `+91 ${digits}`,
         picture:  null,
-        initials: name.slice(0, 2).toUpperCase(),
+        initials: (typedName || 'ग्राहक').slice(0, 2).toUpperCase(),
         color:    '#f59e0b',
         provider: 'phone',
-        uid:      'phone_' + Date.now()
+        uid:      `phone_${digits}`
       };
-      closeQuickPhoneLoginModal();
-      loginUser(user);
-      showToast(`✅ सफलतापूर्वक लॉगिन हुआ: ${user.name}`);
+
+      try {
+        const resp = await syncUserLoginToServer(baseUser, 'login');
+        const serverUser = (resp && resp.success && resp.user) ? resp.user : null;
+        const offlineKnown = (!serverUser) ? findKnownLocalAccount({ phoneDigits: digits }) : null;
+        const finalUser = serverUser
+          ? mergeServerUserIntoLocal(baseUser, serverUser)
+          : (offlineKnown ? { ...offlineKnown, phone: `+91 ${digits}` } : baseUser);
+
+        const wasReturning = Boolean((resp && resp.returningUser) || offlineKnown);
+
+        closeQuickPhoneLoginModal();
+        loginUser(finalUser, { skipSync: true });
+
+        if (wasReturning) {
+          showWelcomeBackUI(finalUser, resp, { explicit: true });
+        } else {
+          showToast(`✅ नया अकाउंट बन गया! स्वागत है: ${finalUser.name}`, 'success', 3500);
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = prevBtnText;
+        }
+      }
     }
 
 
     // ── Sync user login to backend database ─────────
-    function syncUserLoginToServer(user) {
-      if (!user) return;
+    async function syncUserLoginToServer(user, mode = 'login') {
+      if (!user) return null;
       try {
+        const digits = normalizeClientPhoneDigits(user.phone || '');
+        const canonPhone = digits.length === 10 ? `+91 ${digits}` : (user.phone || '');
         const payload = {
+          id: user.id || '',
           name: user.name || '',
-          email: user.email || '',
-          phone: user.phone || '',
-          photoURL: user.picture || '',
+          email: String(user.email || '').trim().toLowerCase(),
+          phone: canonPhone,
+          photoURL: user.picture || user.photoURL || '',
           provider: user.provider || (user.email ? 'google' : 'phone'),
           uid: user.uid || '',
-          device: /android/i.test(navigator.userAgent) ? 'Android App' : 'Mobile Web'
+          defaultVehicle: user.defaultVehicle || '',
+          device: /android/i.test(navigator.userAgent) ? 'Android App' : 'Mobile Web',
+          mode: mode
         };
-        fetch(`${SERVER}/api/user-login`, {
+        const res = await fetch(`${SERVER}/api/user-login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
-        }).catch(() => {});
-      } catch(e) {}
+        });
+        const data = await res.json().catch(() => null);
+        return data;
+      } catch(e) {
+        return null;
+      }
     }
 
     // ── Core login function ────────────────────────
-    function loginUser(user) {
+    function loginUser(user, opts = {}) {
       if (!user) return;
       const userName = user.name || (user.email ? user.email.split('@')[0] : 'ग्राहक');
       user.name = userName;
       user.initials = user.initials || userName.slice(0, 2).toUpperCase();
 
       currentUser = user;
+      saveKnownLocalAccount(user);
       try {
         localStorage.setItem('pw_user', JSON.stringify(user));
       } catch(e) {}
@@ -2572,8 +2849,10 @@
       // CRITICAL: Hide login screen immediately!
       hideLoginScreen();
 
-      // Register/sync user login to server
-      syncUserLoginToServer(user);
+      // Register/sync user login to server unless caller already synced synchronously
+      if (!opts.skipSync) {
+        syncUserLoginToServer(user, 'login');
+      }
 
       showApp(user);
     }
@@ -2588,11 +2867,17 @@
       const userName = (user.name || 'ग्राहक');
       const firstName = userName.split(' ')[0] || userName;
 
-      // Header greeting
+      // Header greeting (preserve temporary Welcome back banner text)
       const greeting = document.getElementById('header-user-greeting');
       if (greeting) {
-        const hello = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'Hello' : 'नमस्ते';
-        greeting.textContent = `${hello}, ${firstName}! 👋`;
+        const lockedUntil = Number(greeting.dataset.welcomeLocked || 0);
+        if (lockedUntil > Date.now()) {
+          greeting.textContent = `Welcome back, ${firstName}! 👋`;
+        } else {
+          delete greeting.dataset.welcomeLocked;
+          const hello = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'Hello' : 'नमस्ते';
+          greeting.textContent = `${hello}, ${firstName}! 👋`;
+        }
       }
 
       // Avatar in header
@@ -2659,6 +2944,8 @@
         try { firebaseAuth.signOut(); } catch(e){}
       }
       currentUser = null;
+      dismissWelcomeBackBanner();
+      try { sessionStorage.removeItem('pw_session_welcomed'); } catch(e) {}
       try {
         localStorage.removeItem('pw_user');
         localStorage.removeItem('pw_active_screen');
@@ -2669,7 +2956,10 @@
 
       // Reset header
       const greeting = document.getElementById('header-user-greeting');
-      if (greeting) greeting.textContent = 'ऑन-डिमांड ऑन-रोड सहायता';
+      if (greeting) {
+        delete greeting.dataset.welcomeLocked;
+        greeting.textContent = 'ऑन-डिमांड ऑन-रोड सहायता';
+      }
       document.getElementById('header-user-avatar').classList.add('hidden');
       document.getElementById('user-menu-dropdown').classList.add('hidden');
 
@@ -2931,11 +3221,7 @@
     // ── 2. EDIT PROFILE ───────────────────────────
     function openEditProfileModal() {
       document.getElementById('user-menu-dropdown')?.classList.add('hidden');
-      const user = JSON.parse(localStorage.getItem('pw_user') || 'null') || {
-        name: 'Rajan Verma',
-        email: 'rajan.verma@gmail.com',
-        phone: '+91 98765-43210'
-      };
+      const user = JSON.parse(localStorage.getItem('pw_user') || 'null') || currentUser || {};
 
       const nameInp = document.getElementById('profile-name-input');
       const phoneInp = document.getElementById('profile-phone-input');
@@ -2943,8 +3229,11 @@
       const vehInp = document.getElementById('profile-vehicle-input');
 
       if (nameInp) nameInp.value = user.name || '';
-      if (phoneInp) phoneInp.value = user.phone || '+91 98765-43210';
-      if (emailInp) emailInp.value = user.email || 'guest@puncturewala.com';
+      if (phoneInp) {
+        phoneInp.value = user.phone || '';
+        phoneInp.placeholder = '+91 9876543210';
+      }
+      if (emailInp) emailInp.value = user.email || '';
       if (vehInp) vehInp.value = user.defaultVehicle || localStorage.getItem('pw_default_veh') || '';
 
       document.getElementById('modal-edit-profile')?.classList.remove('hidden');
@@ -2954,40 +3243,72 @@
       document.getElementById('modal-edit-profile')?.classList.add('hidden');
     }
 
-    function saveUserProfile() {
-      const name = document.getElementById('profile-name-input')?.value.trim();
-      const phone = document.getElementById('profile-phone-input')?.value.trim();
-      const defaultVeh = document.getElementById('profile-vehicle-input')?.value.trim().toUpperCase();
+    async function saveUserProfile() {
+      const name = (document.getElementById('profile-name-input')?.value || '').trim();
+      const rawPhone = (document.getElementById('profile-phone-input')?.value || '').trim();
+      const defaultVeh = (document.getElementById('profile-vehicle-input')?.value || '').trim().toUpperCase();
 
       if (!name) {
         alert('कृपया अपना नाम दर्ज करें');
         return;
       }
 
+      const phoneDigits = rawPhone ? normalizeClientPhoneDigits(rawPhone) : '';
+      if (rawPhone && phoneDigits.length !== 10) {
+        showToast('⚠️ कृपया सही 10-अंकों का मोबाइल नंबर दर्ज करें', 'error');
+        return;
+      }
+      const canonPhone = phoneDigits.length === 10 ? `+91 ${phoneDigits}` : '';
+
       let user = JSON.parse(localStorage.getItem('pw_user') || '{}');
-      user.name = name;
-      user.phone = phone || '+91 98765-XXXXX';
+      const candidateUser = {
+        ...user,
+        name,
+        phone: canonPhone || user.phone || '',
+        defaultVehicle: defaultVeh || user.defaultVehicle || ''
+      };
+
+      if (user.id || user.uid || user.email || phoneDigits.length === 10) {
+        const resp = await syncUserLoginToServer(candidateUser, 'profile-update');
+        if (resp && resp.duplicate && resp.success === false) {
+          showToast(`⚠️ ${resp.error || 'यह मोबाइल नंबर पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'}`, 'error', 4800);
+          return;
+        }
+        if (resp && resp.success && resp.user) {
+          user = mergeServerUserIntoLocal(candidateUser, resp.user);
+        } else {
+          user = candidateUser;
+        }
+      } else {
+        user = candidateUser;
+      }
+
       if (defaultVeh) {
         user.defaultVehicle = defaultVeh;
         localStorage.setItem('pw_default_veh', defaultVeh);
-        // Auto fill on home screen
         const vInput = document.getElementById('vehicle-number-input');
         if (vInput && !vInput.value) vInput.value = defaultVeh;
       }
 
       localStorage.setItem('pw_user', JSON.stringify(user));
+      saveKnownLocalAccount(user);
       currentUser = user;
 
       // Update Header & Avatar
       const greeting = document.getElementById('header-user-greeting');
-      if (greeting) greeting.textContent = `${name} • 24x7 सेवा`;
-      const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'U';
+      if (greeting) {
+        delete greeting.dataset.welcomeLocked;
+        greeting.textContent = `${user.name} • 24x7 सेवा`;
+      }
+      const initials = user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'U';
       const avatarCircle = document.getElementById('avatar-circle');
-      if (avatarCircle) avatarCircle.textContent = initials;
+      if (avatarCircle && !user.picture) avatarCircle.textContent = initials;
       const menuAvatar = document.getElementById('menu-avatar');
       if (menuAvatar) menuAvatar.textContent = initials;
       const menuName = document.getElementById('menu-name');
-      if (menuName) menuName.textContent = name;
+      if (menuName) menuName.textContent = user.name;
+      const menuEmail = document.getElementById('menu-email');
+      if (menuEmail) menuEmail.textContent = user.email || user.phone || '';
 
       closeEditProfileModal();
       showModal('fa-circle-check', 'प्रोफाइल अपडेट हुई!', 'आपकी व्यक्तिगत जानकारी सफलतापूर्वक सेव कर ली गई है।');
@@ -5243,8 +5564,8 @@
       const w2 = document.getElementById('tracking-otp-waiting');
       if (c1) c1.classList.add('hidden');
       if (c2) c2.classList.add('hidden');
-      if (w1) w1.classList.remove('hidden');
-      if (w2) w2.classList.remove('hidden');
+      if (w1) w1.classList.add('hidden');
+      if (w2) w2.classList.add('hidden');
     }
 
     function setCustomerOtp(otp) {

@@ -1810,15 +1810,27 @@
         try {
           const user = JSON.parse(e.data);
           if (user) {
-            const idx = appUsers.findIndex(u => (u.uid && u.uid === user.uid) || (u.id && u.id === user.id));
+            const normPhone = s => String(s || '').replace(/\D/g, '').slice(-10);
+            const uPhone = normPhone(user.phone);
+            const uEmail = String(user.email || '').trim().toLowerCase();
+            const idx = appUsers.findIndex(u =>
+              (user.id && u.id === user.id) ||
+              (user.uid && u.uid === user.uid) ||
+              (uEmail && String(u.email || '').trim().toLowerCase() === uEmail) ||
+              (uPhone && normPhone(u.phone) === uPhone)
+            );
             if (idx !== -1) {
               appUsers[idx] = user;
             } else {
               appUsers.unshift(user);
             }
             updateUsersUI();
-            triggerPushNotification('👤 नया ग्राहक लॉगिन', `${user.name} (${user.phone || user.email || 'मोबाइल'}) ऐप पर जुड़े`, './admin', 'userLogin');
-            showToast(`👤 नया ग्राहक लॉगिन: ${user.name} (${user.provider === 'google' ? 'Google' : 'फ़ोन'})`);
+            if (user.returningUser || (user.loginCount || 1) > 1) {
+              showToast(`👋 ग्राहक दोबारा लॉगिन (Welcome Back): ${user.name} (${user.loginCount || 2} बार)`);
+            } else {
+              triggerPushNotification('👤 नया ग्राहक लॉगिन', `${user.name} (${user.phone || user.email || 'मोबाइल'}) ऐप पर जुड़े`, './admin', 'userLogin');
+              showToast(`👤 नया ग्राहक रजिस्टर्ड: ${user.name} (${user.provider === 'google' ? 'Google' : 'फ़ोन'})`);
+            }
           }
         } catch(err){}
       });

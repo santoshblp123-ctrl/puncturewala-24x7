@@ -134,9 +134,132 @@ function saveOrders($orders) {
     return safeWriteJson($ordersFile, $orders);
 }
 
+function normalizeUserEmail($email) {
+    return strtolower(trim((string)$email));
+}
+
+function normalizeUserPhoneKey($phone) {
+    $digits = preg_replace('/\D+/', '', (string)$phone);
+    if (strlen($digits) >= 10) {
+        return substr($digits, -10);
+    }
+    return '';
+}
+
+function formatCanonicalUserPhone($phone) {
+    $key = normalizeUserPhoneKey($phone);
+    return $key !== '' ? ('+91 ' . $key) : trim((string)$phone);
+}
+
+function getNextUserId($users) {
+    $maxNum = 1000;
+    if (is_array($users)) {
+        foreach ($users as $u) {
+            if (preg_match('/^USR-(\d+)$/i', trim((string)($u['id'] ?? '')), $m)) {
+                $n = (int)$m[1];
+                if ($n > $maxNum) $maxNum = $n;
+            }
+        }
+    }
+    return 'USR-' . ($maxNum + 1);
+}
+
+function findUserIndexByIdentity($users, $email = '', $phoneKey = '', $uid = '', $id = '', $excludeId = '') {
+    if (!is_array($users)) return -1;
+    if ($email !== '') {
+        foreach ($users as $idx => $u) {
+            if ($excludeId !== '' && ($u['id'] ?? '') === $excludeId) continue;
+            if (normalizeUserEmail($u['email'] ?? '') === $email) return $idx;
+        }
+    }
+    if ($phoneKey !== '') {
+        foreach ($users as $idx => $u) {
+            if ($excludeId !== '' && ($u['id'] ?? '') === $excludeId) continue;
+            if (normalizeUserPhoneKey($u['phone'] ?? '') === $phoneKey) return $idx;
+        }
+    }
+    if ($uid !== '') {
+        foreach ($users as $idx => $u) {
+            if ($excludeId !== '' && ($u['id'] ?? '') === $excludeId) continue;
+            if (trim((string)($u['uid'] ?? '')) === $uid) return $idx;
+        }
+    }
+    if ($id !== '') {
+        foreach ($users as $idx => $u) {
+            if ($excludeId !== '' && ($u['id'] ?? '') === $excludeId) continue;
+            if (trim((string)($u['id'] ?? '')) === $id) return $idx;
+        }
+    }
+    return -1;
+}
+
+function deduplicateUsersList($rawList) {
+    if (!is_array($rawList)) return ['list' => [], 'changed' => false];
+    $changed = false;
+    $merged = [];
+    for ($i = count($rawList) - 1; $i >= 0; $i--) {
+        $item = $rawList[$i];
+        if (!is_array($item)) {
+            $changed = true;
+            continue;
+        }
+        $email = normalizeUserEmail($item['email'] ?? '');
+        $phoneKey = normalizeUserPhoneKey($item['phone'] ?? '');
+        $uid = trim((string)($item['uid'] ?? ''));
+        $canonPhone = $phoneKey !== '' ? ('+91 ' . $phoneKey) : trim((string)($item['phone'] ?? ''));
+        $existingIdx = findUserIndexByIdentity($merged, $email, $phoneKey, $uid);
+        if ($existingIdx !== -1) {
+            $aFirst = (int)($merged[$existingIdx]['firstLogin'] ?? 0);
+            $bFirst = (int)($item['firstLogin'] ?? 0);
+            if ($bFirst > 0 && ($aFirst === 0 || $bFirst < $aFirst)) {
+                $merged[$existingIdx]['firstLogin'] = $bFirst;
+            }
+            $aLast = (int)($merged[$existingIdx]['lastLogin'] ?? 0);
+            $bLast = (int)($item['lastLogin'] ?? 0);
+            $merged[$existingIdx]['lastLogin'] = max($aLast, $bLast) ?: $aLast;
+            $merged[$existingIdx]['loginCount'] = ((int)($merged[$existingIdx]['loginCount'] ?? 1)) + ((int)($item['loginCount'] ?? 1));
+            $merged[$existingIdx]['totalOrders'] = ((int)($merged[$existingIdx]['totalOrders'] ?? 0)) + ((int)($item['totalOrders'] ?? 0));
+            $itemName = trim((string)($item['name'] ?? ''));
+            $exName = trim((string)($merged[$existingIdx]['name'] ?? ''));
+            if (($exName === '' || $exName === 'ग्राहक') && $itemName !== '' && $itemName !== 'ग्राहक') {
+                $merged[$existingIdx]['name'] = $itemName;
+            }
+            if (empty($merged[$existingIdx]['email']) && $email !== '') $merged[$existingIdx]['email'] = $email;
+            if (empty($merged[$existingIdx]['phone']) && $canonPhone !== '') $merged[$existingIdx]['phone'] = $canonPhone;
+            if (empty($merged[$existingIdx]['photoURL']) && !empty($item['photoURL'])) {
+                $merged[$existingIdx]['photoURL'] = trim((string)$item['photoURL']);
+            }
+            if (empty($merged[$existingIdx]['defaultVehicle']) && !empty($item['defaultVehicle'])) {
+                $merged[$existingIdx]['defaultVehicle'] = trim((string)$item['defaultVehicle']);
+            }
+            $changed = true;
+            continue;
+        }
+        $copy = $item;
+        if ($email !== '' && ($copy['email'] ?? '') !== $email) { $copy['email'] = $email; $changed = true; }
+        if ($canonPhone !== '' && ($copy['phone'] ?? '') !== $canonPhone) { $copy['phone'] = $canonPhone; $changed = true; }
+        array_unshift($merged, $copy);
+    }
+    $seenIds = [];
+    for ($i = count($merged) - 1; $i >= 0; $i--) {
+        $cid = trim((string)($merged[$i]['id'] ?? ''));
+        if ($cid === '' || isset($seenIds[$cid])) {
+            $merged[$i]['id'] = getNextUserId($merged);
+            $changed = true;
+        }
+        $seenIds[$merged[$i]['id']] = true;
+    }
+    return ['list' => $merged, 'changed' => $changed];
+}
+
 function getUsers() {
     global $usersFile;
-    return safeReadJson($usersFile, []);
+    $raw = safeReadJson($usersFile, []);
+    $deduped = deduplicateUsersList($raw);
+    if ($deduped['changed']) {
+        safeWriteJson($usersFile, $deduped['list']);
+    }
+    return $deduped['list'];
 }
 
 function saveUsers($users) {
@@ -818,67 +941,182 @@ if ($route === 'delete-order' && ($method === 'POST' || $method === 'GET')) {
     jsonResponse(['success' => true, 'orderId' => $orderId, 'orders' => getOrders()]);
 }
 
-// ── POST /api/user-login (Track registered / logged-in users) ─────────────
+// ── GET /api/check-user (Check if account already exists — prevents duplicates) ──
+if ($route === 'check-user' && $method === 'GET') {
+    $qEmail = normalizeUserEmail($_GET['email'] ?? '');
+    $qPhoneKey = normalizeUserPhoneKey($_GET['phone'] ?? '');
+    $qUid = trim((string)($_GET['uid'] ?? ''));
+    if ($qEmail === '' && $qPhoneKey === '' && $qUid === '') {
+        jsonResponse(['success' => true, 'exists' => false, 'returningUser' => false]);
+    }
+    $users = getUsers();
+    $idx = findUserIndexByIdentity($users, $qEmail, $qPhoneKey, $qUid);
+    if ($idx !== -1) {
+        $u = $users[$idx];
+        jsonResponse([
+            'success' => true,
+            'exists' => true,
+            'returningUser' => true,
+            'duplicate' => true,
+            'user' => [
+                'id' => $u['id'] ?? '',
+                'uid' => $u['uid'] ?? '',
+                'name' => $u['name'] ?? 'ग्राहक',
+                'email' => $u['email'] ?? '',
+                'phone' => $u['phone'] ?? '',
+                'provider' => $u['provider'] ?? 'phone',
+                'firstLogin' => $u['firstLogin'] ?? null,
+                'lastLogin' => $u['lastLogin'] ?? null,
+                'loginCount' => (int)($u['loginCount'] ?? 1),
+                'totalOrders' => (int)($u['totalOrders'] ?? 0)
+            ]
+        ]);
+    }
+    jsonResponse(['success' => true, 'exists' => false, 'returningUser' => false]);
+}
+
+// ── POST /api/user-login (Track registered / logged-in users — no duplicates) ──
 if ($route === 'user-login' && $method === 'POST') {
     $body = getRequestBody();
-    $email = strtolower(trim((string)($body['email'] ?? '')));
-    $phone = trim((string)($body['phone'] ?? ''));
+    $email = normalizeUserEmail($body['email'] ?? '');
+    $rawPhone = trim((string)($body['phone'] ?? ''));
+    $phoneKey = normalizeUserPhoneKey($rawPhone);
+    $phone = $phoneKey !== '' ? ('+91 ' . $phoneKey) : $rawPhone;
     $uid = trim((string)($body['uid'] ?? ''));
-    $name = trim((string)($body['name'] ?? ''));
-    if (empty($name)) {
-        $name = !empty($email) ? explode('@', $email)[0] : 'ग्राहक';
-    }
+    $id = trim((string)($body['id'] ?? ''));
+    $incomingName = trim((string)($body['name'] ?? ''));
+    $name = $incomingName !== '' ? $incomingName : ($email !== '' ? explode('@', $email)[0] : 'ग्राहक');
     $photoURL = trim((string)($body['photoURL'] ?? ($body['picture'] ?? '')));
-    $provider = trim((string)($body['provider'] ?? (!empty($email) ? 'google' : 'phone')));
+    $provider = trim((string)($body['provider'] ?? ($email !== '' ? 'google' : 'phone')));
     $device = trim((string)($body['device'] ?? 'Android App'));
+    $mode = strtolower(trim((string)($body['mode'] ?? 'login')));
+    $defaultVehicle = strtoupper(trim((string)($body['defaultVehicle'] ?? '')));
+
+    if ($email === '' && $phoneKey === '' && $uid === '' && $id === '') {
+        jsonResponse(['success' => false, 'error' => 'Valid phone number, email, or uid is required.'], 400);
+    }
 
     $users = getUsers();
-    $found = false;
     $now = time() * 1000;
-    $userObj = null;
 
-    foreach ($users as &$u) {
-        $match = false;
-        if (!empty($uid) && ($u['uid'] ?? '') === $uid) $match = true;
-        if (!$match && !empty($email) && strtolower($u['email'] ?? '') === $email) $match = true;
-        if (!$match && !empty($phone) && ($u['phone'] ?? '') === $phone) $match = true;
-
-        if ($match) {
-            $found = true;
-            $u['lastLogin'] = $now;
-            $u['loginCount'] = (int)($u['loginCount'] ?? 1) + 1;
-            if (!empty($name) && $name !== 'ग्राहक') $u['name'] = $name;
-            if (!empty($photoURL)) $u['photoURL'] = $photoURL;
-            if (!empty($phone) && empty($u['phone'])) $u['phone'] = $phone;
-            if (!empty($email) && empty($u['email'])) $u['email'] = $email;
-            if (!empty($provider)) $u['provider'] = $provider;
-            if (!empty($device)) $u['device'] = $device;
-            $userObj = $u;
-            break;
+    if ($mode === 'profile-update') {
+        $targetIdx = findUserIndexByIdentity($users, $email, $phoneKey, $uid, $id);
+        if ($targetIdx === -1) {
+            jsonResponse(['success' => false, 'error' => 'Account not found.'], 404);
         }
+        $targetId = $users[$targetIdx]['id'] ?? '';
+        if ($phoneKey !== '' && findUserIndexByIdentity($users, '', $phoneKey, '', '', $targetId) !== -1) {
+            jsonResponse([
+                'success' => false,
+                'duplicate' => true,
+                'conflictField' => 'phone',
+                'error' => 'यह मोबाइल नंबर पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+            ], 409);
+        }
+        if ($email !== '' && findUserIndexByIdentity($users, $email, '', '', '', $targetId) !== -1) {
+            jsonResponse([
+                'success' => false,
+                'duplicate' => true,
+                'conflictField' => 'email',
+                'error' => 'यह ईमेल पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+            ], 409);
+        }
+        if ($incomingName !== '' && $incomingName !== 'ग्राहक') {
+            $users[$targetIdx]['name'] = $incomingName;
+            $users[$targetIdx]['customNameEdited'] = true;
+        }
+        if ($phone !== '') $users[$targetIdx]['phone'] = $phone;
+        if ($defaultVehicle !== '') $users[$targetIdx]['defaultVehicle'] = $defaultVehicle;
+        $users[$targetIdx]['lastLogin'] = $now;
+        saveUsers($users);
+        jsonResponse([
+            'success' => true,
+            'returningUser' => true,
+            'isNewUser' => false,
+            'duplicate' => false,
+            'user' => $users[$targetIdx],
+            'totalUsers' => count($users)
+        ]);
     }
 
-    if (!$found) {
-        $newUser = [
-            'id' => 'USR-' . (1001 + count($users)),
-            'uid' => !empty($uid) ? $uid : ('usr_' . $now),
-            'name' => $name,
-            'email' => $email,
-            'phone' => $phone,
-            'photoURL' => $photoURL,
-            'provider' => $provider,
-            'firstLogin' => $now,
-            'lastLogin' => $now,
-            'loginCount' => 1,
-            'totalOrders' => 0,
-            'device' => $device
-        ];
-        array_unshift($users, $newUser);
-        $userObj = $newUser;
+    $idx = findUserIndexByIdentity($users, $email, $phoneKey, $uid, $id);
+
+    if ($idx !== -1) {
+        $isExplicitLogin = ($mode !== 'session-sync');
+        if ($isExplicitLogin) {
+            $users[$idx]['loginCount'] = (int)($users[$idx]['loginCount'] ?? 1) + 1;
+        }
+        $users[$idx]['lastLogin'] = $now;
+
+        $exName = trim((string)($users[$idx]['name'] ?? ''));
+        $customEdited = !empty($users[$idx]['customNameEdited']);
+        if (($exName === '' || $exName === 'ग्राहक') && $incomingName !== '' && $incomingName !== 'ग्राहक') {
+            $users[$idx]['name'] = $incomingName;
+        } elseif ($provider === 'google' && !$customEdited && $incomingName !== '' && $incomingName !== 'ग्राहक') {
+            $users[$idx]['name'] = $incomingName;
+        }
+
+        if ($photoURL !== '') $users[$idx]['photoURL'] = $photoURL;
+        if ($phoneKey !== '') {
+            $canonExistingKey = normalizeUserPhoneKey($users[$idx]['phone'] ?? '');
+            if ($canonExistingKey === '') {
+                if (findUserIndexByIdentity($users, '', $phoneKey, '', '', $users[$idx]['id'] ?? '') === -1) {
+                    $users[$idx]['phone'] = '+91 ' . $phoneKey;
+                }
+            } else {
+                $users[$idx]['phone'] = '+91 ' . $canonExistingKey;
+            }
+        }
+        if ($email !== '' && empty($users[$idx]['email'])) {
+            if (findUserIndexByIdentity($users, $email, '', '', '', $users[$idx]['id'] ?? '') === -1) {
+                $users[$idx]['email'] = $email;
+            }
+        }
+        if (empty($users[$idx]['provider']) && $provider !== '') $users[$idx]['provider'] = $provider;
+        if ($device !== '') $users[$idx]['device'] = $device;
+
+        $userObj = $users[$idx];
+        saveUsers($users);
+        jsonResponse([
+            'success' => true,
+            'returningUser' => true,
+            'isNewUser' => false,
+            'duplicate' => true,
+            'message' => 'Welcome back, ' . ($userObj['name'] ?? 'Customer') . '!',
+            'user' => $userObj,
+            'totalUsers' => count($users)
+        ]);
     }
 
+    if ($mode === 'session-sync' && $phoneKey === '' && $email === '') {
+        jsonResponse(['success' => false, 'returningUser' => false, 'isNewUser' => false]);
+    }
+
+    $newUser = [
+        'id' => getNextUserId($users),
+        'uid' => $uid !== '' ? $uid : ($phoneKey !== '' ? ('phone_' . $phoneKey) : ('usr_' . $now)),
+        'name' => $name,
+        'email' => $email,
+        'phone' => $phone,
+        'photoURL' => $photoURL,
+        'provider' => $provider,
+        'firstLogin' => $now,
+        'lastLogin' => $now,
+        'loginCount' => 1,
+        'totalOrders' => 0,
+        'device' => $device
+    ];
+    array_unshift($users, $newUser);
     saveUsers($users);
-    jsonResponse(['success' => true, 'user' => $userObj, 'totalUsers' => count($users)]);
+    jsonResponse([
+        'success' => true,
+        'returningUser' => false,
+        'isNewUser' => true,
+        'duplicate' => false,
+        'message' => 'Welcome, ' . $newUser['name'] . '!',
+        'user' => $newUser,
+        'totalUsers' => count($users)
+    ]);
 }
 
 // ── GET /api/users (Admin gets all logged-in users) ───────────────────────
