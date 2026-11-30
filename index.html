@@ -176,6 +176,14 @@
       transition: all 0.2s ease;
       cursor: pointer;
     }
+    @keyframes step-focus-pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); background-color: rgba(254, 243, 199, 0.72); }
+      65%  { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); background-color: rgba(254, 243, 199, 0.30); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); background-color: transparent; }
+    }
+    .step-focus-highlight {
+      animation: step-focus-pulse 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-800 flex justify-center items-start sm:items-center min-h-screen p-0 sm:p-4">
@@ -641,7 +649,7 @@
             </div>
 
             <!-- Service 2: Buy New/Old Tyre -->
-            <div onclick="navigateTo('screen-store')" class="group cursor-pointer border-2 border-slate-200 bg-white hover:border-slate-300 rounded-2xl p-3.5 min-h-[144px] flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] shadow-sm relative overflow-hidden">
+            <div onclick="navigateTo('screen-store')" id="card-service-tyre" class="group cursor-pointer border-2 border-slate-200 bg-white hover:border-slate-300 rounded-2xl p-3.5 min-h-[144px] flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] shadow-sm relative overflow-hidden">
               <div class="absolute -right-3 -bottom-3 text-slate-900/[0.05] text-6xl pointer-events-none group-hover:scale-110 transition-transform duration-300">
                 <i class="fa-solid fa-ring"></i>
               </div>
@@ -702,26 +710,32 @@
           </div>
 
           <!-- Vehicle Type Selector -->
-          <div class="pt-2">
-            <label data-i18n="veh_type_label" class="text-[11px] font-bold text-slate-700 mb-1.5 block">वाहन का प्रकार (Vehicle Type):</label>
+          <div id="booking-next-settings" class="pt-2 px-1 -mx-1 rounded-2xl transition-all duration-300">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label data-i18n="veh_type_label" class="text-[11px] font-bold text-slate-700 block">वाहन का प्रकार (Vehicle Type):</label>
+              <span id="selected-service-pill" class="inline-flex items-center gap-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300/80 px-2 py-0.5 rounded-full shadow-2xs shrink-0">
+                <i class="fa-solid fa-check text-amber-600 text-[9px]"></i>
+                <span id="selected-service-pill-text">पंचर रिपेयर</span>
+              </span>
+            </div>
             <div class="grid grid-cols-4 gap-2 text-center">
-              <button onclick="setVehicle('bike')" id="v-bike" class="vehicle-btn border-2 border-slate-200 bg-white py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
+              <button onclick="setVehicle('bike', true)" id="v-bike" class="vehicle-btn border-2 border-slate-200 bg-white py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
                 <i class="fa-solid fa-motorcycle block text-base sm:text-lg mb-1"></i> <span data-i18n="veh_bike">बाइक</span>
               </button>
-              <button onclick="setVehicle('car')" id="v-car" class="vehicle-btn border-2 border-amber-500 bg-amber-50 text-amber-900 py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
+              <button onclick="setVehicle('car', true)" id="v-car" class="vehicle-btn border-2 border-amber-500 bg-amber-50 text-amber-900 py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
                 <i class="fa-solid fa-car block text-base sm:text-lg mb-1"></i> <span data-i18n="veh_car">कार</span>
               </button>
-              <button onclick="setVehicle('suv')" id="v-suv" class="vehicle-btn border-2 border-slate-200 bg-white py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
+              <button onclick="setVehicle('suv', true)" id="v-suv" class="vehicle-btn border-2 border-slate-200 bg-white py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
                 <i class="fa-solid fa-truck-pickup block text-base sm:text-lg mb-1"></i> <span data-i18n="veh_suv">SUV</span>
               </button>
-              <button onclick="setVehicle('truck')" id="v-truck" class="vehicle-btn border-2 border-slate-200 bg-white py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
+              <button onclick="setVehicle('truck', true)" id="v-truck" class="vehicle-btn border-2 border-slate-200 bg-white py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition">
                 <i class="fa-solid fa-truck block text-base sm:text-lg mb-1"></i> <span data-i18n="veh_truck">कमर्शियल</span>
               </button>
             </div>
           </div>
 
           <!-- Vehicle Model & Number Inputs -->
-          <div class="pt-2 space-y-2">
+          <div id="vehicle-details-step" class="pt-2 px-1 -mx-1 space-y-2 rounded-2xl transition-all duration-300">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <!-- Vehicle Model -->
               <div>
@@ -783,7 +797,7 @@
           </div>
 
           <!-- Fare Summary & Booking Action -->
-          <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow-xl mt-4 mb-2">
+          <div id="booking-action-card" class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow-xl mt-4 mb-2 transition-all duration-300">
             <div class="flex justify-between items-center border-b border-slate-700 pb-2.5 mb-2.5">
               <div>
                 <span data-i18n="fare_transparent_title" class="text-[11px] text-amber-400 font-semibold block">किमी के हिसाब से पारदर्शी रेट</span>
@@ -2978,6 +2992,7 @@
       setTxt('rc-air', `₹${airP}`);
       setTxt('booking-summary-fast-cost', `₹${FAST_SERVICE_SURCHARGE}`);
 
+      if (typeof updateSelectedServicePill === 'function') updateSelectedServicePill();
       recalculateFare();
     }
 
@@ -3028,7 +3043,131 @@
       return { distanceCost, serviceCost, total };
     }
 
-    function setVehicle(vType) {
+    let activeSwipeScrollRaf = null;
+    let swipeScrollListenersAttached = false;
+
+    function cancelActiveSwipeScroll() {
+      if (activeSwipeScrollRaf !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(activeSwipeScrollRaf);
+        activeSwipeScrollRaf = null;
+      }
+    }
+
+    function attachSwipeScrollCancelListeners(container) {
+      if (!container || swipeScrollListenersAttached || typeof container.addEventListener !== 'function') return;
+      swipeScrollListenersAttached = true;
+      ['touchstart', 'wheel', 'pointerdown'].forEach(evt => {
+        container.addEventListener(evt, cancelActiveSwipeScroll, { passive: true });
+      });
+    }
+
+    function pulseStepHighlight(el) {
+      if (!el || !el.classList) return;
+      el.classList.remove('step-focus-highlight');
+      try { void el.offsetWidth; } catch (e) {}
+      el.classList.add('step-focus-highlight');
+      setTimeout(() => {
+        try { el.classList.remove('step-focus-highlight'); } catch (e) {}
+      }, 1250);
+    }
+
+    function animateContainerScrollTo(container, targetTop, durationMs = 420) {
+      if (!container) return;
+      attachSwipeScrollCancelListeners(container);
+      cancelActiveSwipeScroll();
+
+      const maxScroll = Math.max(0, (container.scrollHeight || 0) - (container.clientHeight || 0));
+      const endTop = Math.max(0, Math.min(targetTop, maxScroll));
+      const startTop = container.scrollTop || 0;
+      const distance = endTop - startTop;
+
+      if (Math.abs(distance) < 3) return;
+
+      if (typeof requestAnimationFrame !== 'function' || typeof performance === 'undefined') {
+        if (typeof container.scrollTo === 'function') {
+          try {
+            container.scrollTo({ top: endTop, behavior: 'smooth' });
+          } catch (e) {
+            container.scrollTop = endTop;
+          }
+        } else {
+          container.scrollTop = endTop;
+        }
+        return;
+      }
+
+      const startTime = performance.now();
+      function step(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / durationMs);
+        const eased = 1 - Math.pow(1 - t, 3);
+        container.scrollTop = startTop + distance * eased;
+        if (t < 1) {
+          activeSwipeScrollRaf = requestAnimationFrame(step);
+        } else {
+          activeSwipeScrollRaf = null;
+          container.scrollTop = endTop;
+        }
+      }
+      activeSwipeScrollRaf = requestAnimationFrame(step);
+    }
+
+    function swipeUpToSection(targetEl, highlightEl, offsetTop = 10) {
+      if (!targetEl) return;
+      pulseStepHighlight(highlightEl || targetEl);
+      const container = document.getElementById('screen-container');
+      if (container && container.scrollHeight > container.clientHeight + 4 && typeof targetEl.getBoundingClientRect === 'function') {
+        const cRect = container.getBoundingClientRect();
+        const tRect = targetEl.getBoundingClientRect();
+        const desiredTop = (container.scrollTop || 0) + (tRect.top - cRect.top) - offsetTop;
+        animateContainerScrollTo(container, desiredTop, 420);
+      } else if (typeof targetEl.scrollIntoView === 'function') {
+        try {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (e) {
+          targetEl.scrollIntoView();
+        }
+      }
+    }
+
+    function ensureStepAndActionVisible(stepEl, actionEl, offsetTop = 10) {
+      if (!stepEl) return;
+      pulseStepHighlight(stepEl);
+      const container = document.getElementById('screen-container');
+      if (!container || container.scrollHeight <= container.clientHeight + 4 || typeof stepEl.getBoundingClientRect !== 'function') {
+        if (typeof stepEl.scrollIntoView === 'function') {
+          try { stepEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }
+        return;
+      }
+      const cRect = container.getBoundingClientRect();
+      const sRect = stepEl.getBoundingClientRect();
+      const aRect = (actionEl && typeof actionEl.getBoundingClientRect === 'function') ? actionEl.getBoundingClientRect() : sRect;
+
+      const bottomOutOfView = aRect.bottom > cRect.bottom - 8;
+      const topOutOfView = sRect.top < cRect.top + 8;
+
+      if (bottomOutOfView || topOutOfView) {
+        const maxTopForStep = (container.scrollTop || 0) + (sRect.top - cRect.top) - offsetTop;
+        const minTopForBottom = (container.scrollTop || 0) + (aRect.bottom - cRect.bottom) + 14;
+        const desiredTop = topOutOfView ? maxTopForStep : Math.min(maxTopForStep, minTopForBottom);
+        animateContainerScrollTo(container, desiredTop, 380);
+      }
+    }
+
+    function updateSelectedServicePill() {
+      const pillText = document.getElementById('selected-service-pill-text');
+      if (!pillText) return;
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      const labels = {
+        puncture: isEn ? 'Puncture Repair' : 'पंचर रिपेयर',
+        air:      isEn ? 'Air / Nitrogen Refill' : 'एयर / नाइट्रोजन रीफिल',
+        stepney:  isEn ? 'Stepney Change' : 'स्टेफनी चेंज / फिटिंग'
+      };
+      pillText.innerText = labels[selectedServiceType] || labels.puncture;
+    }
+
+    function setVehicle(vType, autoScroll = false) {
       selectedVehicle = vType;
       document.querySelectorAll('.vehicle-btn').forEach(btn => {
         btn.classList.remove('border-amber-500', 'bg-amber-50', 'text-amber-900');
@@ -3040,9 +3179,14 @@
         activeBtn.classList.add('border-amber-500', 'bg-amber-50', 'text-amber-900');
       }
       applyRatesUI(currentRates);
+      if (autoScroll) {
+        const detailsEl = document.getElementById('vehicle-details-step');
+        const actionEl = document.getElementById('booking-action-card');
+        if (detailsEl) ensureStepAndActionVisible(detailsEl, actionEl, 10);
+      }
     }
 
-    function selectService(sType) {
+    function selectService(sType, autoScroll = true) {
       selectedServiceType = sType;
       ['puncture', 'air', 'stepney'].forEach(id => {
         const el = document.getElementById(`card-service-${id}`);
@@ -3056,7 +3200,12 @@
           }
         }
       });
+      updateSelectedServicePill();
       recalculateFare();
+      if (autoScroll) {
+        const nextSettingsEl = document.getElementById('booking-next-settings');
+        if (nextSettingsEl) swipeUpToSection(nextSettingsEl, nextSettingsEl, 10);
+      }
     }
 
     function toggleFastService() {
@@ -3726,6 +3875,7 @@
         }
       }
       // scroll to top on every screen change
+      if (typeof cancelActiveSwipeScroll === 'function') cancelActiveSwipeScroll();
       document.getElementById('screen-container').scrollTop = 0;
     }
 
@@ -5585,7 +5735,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=5')
+        navigator.serviceWorker.register('./sw.js?v=6')
           .then(reg => {
             if (reg) reg.update();
           })
