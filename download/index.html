@@ -67,34 +67,7 @@
       <a href="../PunctureWala.apk" download="PunctureWala.apk" onclick="notifyApkDownload('PunctureWala.apk')"
         class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-[0.98] text-slate-950 font-black py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-500/20 transition cursor-pointer">
         <i class="fa-solid fa-download text-base"></i>
-        <span>कस्टमर APK डाउनलोड करें</span>
-      </a>
-    </div>
-
-    <!-- Card 2: Admin App APK -->
-    <div id="card-admin-apk" class="bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-xl space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center text-2xl shadow-lg shrink-0">
-            <i class="fa-solid fa-screwdriver-wrench"></i>
-          </div>
-          <div>
-            <span class="text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/40 font-black px-2 py-0.5 rounded-full uppercase">Admin & Mechanic</span>
-            <h2 class="text-base font-black text-white mt-1">PunctureWala एडमिन ऐप</h2>
-            <p class="text-[11px] text-slate-400">ऑर्डर स्वीकार, OTP, कमाई व ऑनलाइन/ऑफलाइन कंट्रोल</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2">
-        <span><i class="fa-solid fa-file-arrow-down text-blue-400 mr-1.5"></i> <strong class="text-slate-200">PunctureWala-Admin.apk</strong></span>
-        <span>Android 5.0+ • Signed</span>
-      </div>
-
-      <a href="../PunctureWala-Admin.apk" download="PunctureWala-Admin.apk" onclick="notifyApkDownload('PunctureWala-Admin.apk')"
-        class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-black py-3 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
-        <i class="fa-solid fa-download text-base"></i>
-        <span>एडमिन APK डाउनलोड करें</span>
+        <span>APK डाउनलोड करें (Download APK)</span>
       </a>
     </div>
 
@@ -109,12 +82,9 @@
           <i class="fa-solid fa-copy mr-1"></i> कॉपी करें
         </button>
       </div>
-      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-[10px]">
-        <button type="button" onclick="copyCustomLink('https://puncherwala.in/PunctureWala.apk', 'डायरेक्ट कस्टमर APK लिंक')" class="bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
-          <i class="fa-solid fa-link"></i> कस्टमर APK लिंक कॉपी
-        </button>
-        <button type="button" onclick="copyCustomLink('https://puncherwala.in/PunctureWala-Admin.apk', 'डायरेक्ट एडमिन APK लिंक')" class="bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
-          <i class="fa-solid fa-link"></i> एडमिन APK लिंक कॉपी
+      <div class="pt-2 border-t border-slate-800 text-[10px]">
+        <button type="button" onclick="copyCustomLink('https://puncherwala.in/PunctureWala.apk', 'डायरेक्ट APK लिंक')" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-link"></i> डायरेक्ट APK लिंक कॉपी करें (puncherwala.in/PunctureWala.apk)
         </button>
       </div>
     </div>
@@ -128,18 +98,6 @@
     (function initDownloadPage() {
       const shareEl = document.getElementById('page-share-url');
       if (shareEl) shareEl.innerText = 'https://puncherwala.in/download/';
-
-      const params = new URLSearchParams(window.location.search);
-      const only = (params.get('app') || '').toLowerCase();
-      if (only === 'customer') {
-        const adminCard = document.getElementById('card-admin-apk');
-        if (adminCard) adminCard.classList.add('hidden');
-        if (shareEl) shareEl.innerText = 'https://puncherwala.in/download/?app=customer';
-      } else if (only === 'admin') {
-        const custCard = document.getElementById('card-customer-apk');
-        if (custCard) custCard.classList.add('hidden');
-        if (shareEl) shareEl.innerText = 'https://puncherwala.in/download/?app=admin';
-      }
     })();
 
     function notifyApkDownload(filename) {
