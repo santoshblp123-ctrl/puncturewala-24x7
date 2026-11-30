@@ -1102,11 +1102,16 @@ function sendFile(res, filePath) {
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
     cors(res);
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': contentType,
       'Cache-Control': 'no-cache',
       'Access-Control-Allow-Origin': '*'
-    });
+    };
+    if (ext === '.apk') {
+      headers['Content-Disposition'] = `attachment; filename="${nodePath.basename(filePath)}"`;
+      headers['Content-Length'] = stats.size;
+    }
+    res.writeHead(200, headers);
     fs.createReadStream(filePath).pipe(res);
   });
 }
@@ -1142,6 +1147,14 @@ function handleStaticRequest(req, res, pathname) {
     const inRoot = nodePath.join(__dirname, safeSub);
     if (fs.existsSync(inRoot) && fs.statSync(inRoot).isFile()) {
       return sendFile(res, inRoot);
+    }
+  }
+
+  // Route: /download or /download/ or /download/index.html (Standalone Private APK Download Page)
+  if (decoded === '/download' || decoded === '/download/' || decoded === '/download/index.html') {
+    const dlIndex = nodePath.join(__dirname, 'download', 'index.html');
+    if (fs.existsSync(dlIndex)) {
+      return sendFile(res, dlIndex);
     }
   }
 

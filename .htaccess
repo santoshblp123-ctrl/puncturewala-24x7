@@ -15,8 +15,9 @@ RewriteRule ^api/track/([^/]+)/?$ api.php?route=track/$1 [QSA,L]
 RewriteRule ^api/([^/]+)/?$ api.php?route=$1 [QSA,L]
 RewriteRule ^api/?$ api.php [QSA,L]
 
-# Serve admin/index.html when /admin is requested without trailing slash
+# Serve admin/index.html and download/index.html when requested without trailing slash
 RewriteRule ^admin$ admin/ [R=301,L]
+RewriteRule ^download$ download/ [R=301,L]
 </IfModule>
 
 # Set correct MIME types for Web Manifest & APK
