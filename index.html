@@ -809,26 +809,6 @@
               </div>
             </div>
 
-            <!-- Fast / Priority Service Option -->
-            <div class="bg-slate-800/90 border border-amber-500/40 rounded-xl p-2.5 flex items-center justify-between mb-3">
-              <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm">
-                  <i class="fa-solid fa-bolt"></i>
-                </div>
-                <div>
-                  <h5 class="text-xs font-bold text-white flex items-center gap-1">
-                    <span data-i18n="vip_service_title">सुपरफास्ट एक्सप्रेस सर्विस</span>
-                    <span class="bg-red-500 text-white text-[9px] px-1 py-0.2 rounded font-black">VIP</span>
-                  </h5>
-                  <p data-i18n="vip_service_desc" class="text-[10px] text-slate-300">कतार छोड़कर तुरंत वैन आपके पास आएगी (+₹150)</p>
-                </div>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="fast-service-toggle" onchange="toggleFastService()" class="sr-only peer">
-                <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
-              </label>
-            </div>
-
             <button onclick="confirmBooking()" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-black py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition">
               <span data-i18n="book_van_btn">वैन अभी बुक करें (Book Van Now)</span>
               <i class="fa-solid fa-arrow-right"></i>
@@ -1066,10 +1046,6 @@
                 <span id="confirm-dist-label">विज़िट + दूरी चार्ज</span>
                 <span id="confirm-dist-cost" class="font-semibold">₹217</span>
               </div>
-              <div id="confirm-vip-row" class="hidden flex justify-between text-amber-700 font-semibold">
-                <span data-i18n="bill_vip_title">⚡ VIP सुपरफास्ट सर्विस</span>
-                <span>₹150</span>
-              </div>
               <div id="confirm-extra-items-block" class="hidden border-t border-dashed border-slate-200 pt-2 mt-1 space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-extrabold text-amber-800">
                   <span><i class="fa-solid fa-cart-plus mr-1"></i> <span data-i18n="bill_extra_items_title">अतिरिक्त सामान (Add Items)</span></span>
@@ -1213,10 +1189,6 @@
               <span>विज़िट व दूरी शुल्क (4.5 KM)</span>
               <span id="booking-summary-dist-cost">₹217</span>
             </div>
-            <div id="booking-summary-fast-row" class="hidden flex justify-between text-amber-700 font-semibold">
-              <span>सुपरफास्ट एक्सप्रेस प्रायोरिटी</span>
-              <span id="booking-summary-fast-cost">₹150</span>
-            </div>
             <div id="booking-summary-extra-items-block" class="hidden border-t border-dashed border-slate-200 pt-1.5 space-y-1">
               <div class="flex items-center justify-between text-[11px] font-extrabold text-amber-800">
                 <span><i class="fa-solid fa-cart-plus mr-1"></i> <span data-i18n="bill_extra_items_title">अतिरिक्त सामान (Add Items)</span></span>
@@ -1259,13 +1231,9 @@
             <span data-i18n="rate_base_text">बेस विज़िट चार्ज (पहले 2 किमी तक)</span>
             <span id="rc-base-visit" class="font-bold text-slate-900">₹150</span>
           </div>
-          <div class="flex justify-between items-center text-xs pb-2 border-b border-slate-100">
+          <div class="flex justify-between items-center text-xs">
             <span data-i18n="rate_per_km_text">2 किमी के बाद प्रति किलोमीटर</span>
             <span id="rc-per-km" class="font-bold text-amber-700">₹15 / KM</span>
-          </div>
-          <div class="flex justify-between items-center text-xs">
-            <span data-i18n="rate_vip_text">VIP सुपरफास्ट सर्विस (Queue Jump)</span>
-            <span id="rc-vip-charge" class="font-bold text-red-600">+₹150 अतिरिक्त</span>
           </div>
         </div>
 
@@ -1920,8 +1888,6 @@
         // Fare Card
         fare_transparent_title: 'किमी के हिसाब से पारदर्शी रेट',
         fare_total_label: 'कुल अनुमानित बिल',
-        vip_service_title: 'सुपरफास्ट एक्सप्रेस सर्विस',
-        vip_service_desc: 'कतार छोड़कर तुरंत वैन आपके पास आएगी (+₹150)',
         book_van_btn: 'वैन अभी बुक करें (Book Van Now)',
 
         // Bottom Navigation
@@ -1950,7 +1916,6 @@
         van_on_way: 'वैन रास्ते में है • ETA',
         bill_summary_title: 'बिल का विवरण',
         bill_vehicle: 'गाड़ी / नंबर:',
-        bill_vip_title: '⚡ VIP सुपरफास्ट सर्विस',
         bill_extra_items_title: 'अतिरिक्त सामान (Add Items)',
         confirm_add_item_title: 'कोई सामान मंगाना है?',
         confirm_add_item_desc: 'नोजल, ट्यूब, टायर या अन्य पार्ट्स वैन के साथ जोड़ें',
@@ -1973,7 +1938,6 @@
         rate_dist_rules: 'विज़िट व दूरी का नियम',
         rate_base_text: 'बेस विज़िट चार्ज (पहले 2 किमी तक)',
         rate_per_km_text: '2 किमी के बाद प्रति किलोमीटर',
-        rate_vip_text: 'VIP सुपरफास्ट सर्विस (Queue Jump)',
         rate_service_rules: 'सर्विस चार्ज (काम के हिसाब से)',
         rate_bike_puncture: 'बाइक ट्यूबलेस पंचर (प्रति पंचर)',
         rate_car_puncture: 'कार / एसयूवी ट्यूबलेस पंचर',
@@ -2096,8 +2060,6 @@
         // Fare Card
         fare_transparent_title: 'Transparent Per-KM Fare',
         fare_total_label: 'TOTAL ESTIMATED FARE',
-        vip_service_title: 'Superfast Express Service',
-        vip_service_desc: 'Skip queue, van arrives immediately (+₹150)',
         book_van_btn: 'Book Van Now',
 
         // Bottom Navigation
@@ -2126,7 +2088,6 @@
         van_on_way: 'Van on the way • ETA',
         bill_summary_title: 'Fare Breakdown',
         bill_vehicle: 'Vehicle / No:',
-        bill_vip_title: '⚡ VIP Superfast Service',
         bill_extra_items_title: 'Extra Items (Add Items)',
         confirm_add_item_title: 'Need extra items?',
         confirm_add_item_desc: 'Add tyre, tube, nozzle or spare parts with van',
@@ -2149,7 +2110,6 @@
         rate_dist_rules: 'Visit & Distance Policy',
         rate_base_text: 'Base Visit Charge (First 2 KM)',
         rate_per_km_text: 'Per Kilometer after 2 KM',
-        rate_vip_text: 'VIP Superfast Service (Queue Jump)',
         rate_service_rules: 'Service Charges (Job specific)',
         rate_bike_puncture: 'Bike Tubeless Puncture (Per Puncture)',
         rate_car_puncture: 'Car / SUV Tubeless Puncture',
@@ -3100,9 +3060,6 @@
       setAttrTxt('srv_puncture_rate', `₹${curPuncture}${visitSuffix}`);
       setAttrTxt('srv_air_rate', `₹${curAir}${visitSuffix}`);
       setAttrTxt('srv_stepney_rate', `₹${curStepney}${visitSuffix}`);
-      setAttrTxt('vip_service_desc', isEn
-        ? `Skip queue, van arrives immediately (+₹${FAST_SERVICE_SURCHARGE})`
-        : `कतार छोड़कर तुरंत वैन आपके पास आएगी (+₹${FAST_SERVICE_SURCHARGE})`);
 
       // Update Rate Card Screen
       setAttrTxt('rate_base_text', isEn
@@ -3117,13 +3074,11 @@
 
       setTxt('rc-base-visit', `₹${BASE_VISIT_FEE}`);
       setTxt('rc-per-km', `₹${PER_KM_RATE} / KM`);
-      setTxt('rc-vip-charge', isEn ? `+₹${FAST_SERVICE_SURCHARGE} Extra` : `+₹${FAST_SERVICE_SURCHARGE} अतिरिक्त`);
       setTxt('rc-bike-puncture', `₹${bikeP}`);
       setTxt('rc-car-puncture', `₹${carP}`);
       setTxt('rc-tube-puncture', `₹${tubeP}`);
       setTxt('rc-stepney', `₹${stepP}`);
       setTxt('rc-air', `₹${airP}`);
-      setTxt('booking-summary-fast-cost', `₹${FAST_SERVICE_SURCHARGE}`);
 
       if (typeof updateSelectedServicePill === 'function') updateSelectedServicePill();
       recalculateFare();
@@ -3339,12 +3294,6 @@
         const nextSettingsEl = document.getElementById('booking-next-settings');
         if (nextSettingsEl) swipeUpToSection(nextSettingsEl, nextSettingsEl, 10);
       }
-    }
-
-    function toggleFastService() {
-      const toggle = document.getElementById('fast-service-toggle');
-      isFastService = toggle.checked;
-      recalculateFare();
     }
 
     function changeDistancePrompt() {
@@ -4101,14 +4050,12 @@
         document.getElementById('confirm-dist-label').innerText    = `विज़िट + दूरी चार्ज (${currentDistanceKm.toFixed(1)} KM)`;
         document.getElementById('confirm-dist-cost').innerText     = `₹${fareInfo.distanceCost}`;
         document.getElementById('confirm-total').innerText         = `₹${fareInfo.total}`;
-        document.getElementById('confirm-vip-row').classList.toggle('hidden', !isFastService);
 
         document.getElementById('booking-summary-service').innerText      = `${SERVICE_PRICES[selectedServiceType].name} (${selectedVehicle.toUpperCase()})`;
         document.getElementById('booking-summary-service-cost').innerText = `₹${fareInfo.serviceCost}`;
         document.getElementById('booking-summary-dist-cost').innerText    = `₹${fareInfo.distanceCost}`;
         document.getElementById('booking-summary-total').innerText        = `₹${fareInfo.total}`;
         document.getElementById('tracking-eta').innerText                 = `${etaMin} मिनट शेष (${currentDistanceKm} KM)`;
-        document.getElementById('booking-summary-fast-row').classList.toggle('hidden', !isFastService);
         syncConfirmedOrderItemsUI();
         const addConfirmCard = document.getElementById('confirm-add-item-card');
         if (addConfirmCard) addConfirmCard.classList.remove('hidden');
@@ -6235,7 +6182,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=7')
+        navigator.serviceWorker.register('./sw.js?v=8')
           .then(reg => {
             if (reg) reg.update();
           })
