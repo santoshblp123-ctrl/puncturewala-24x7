@@ -1,5 +1,5 @@
 // PunctureWala 24x7 Service Worker with Push Notifications
-const CACHE_NAME = 'puncturewala-v9';
+const CACHE_NAME = 'puncturewala-v10';
 const ASSETS_TO_CACHE = [
   './manifest.json',
   './icon-192.png',

@@ -184,9 +184,43 @@
     .step-focus-highlight {
       animation: step-focus-pulse 1.15s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    @keyframes top-popup-slide-down {
+      0%   { opacity: 0; transform: translateY(-115%); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .top-download-popup-anim {
+      animation: top-popup-slide-down 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-800 flex justify-center items-start sm:items-center min-h-screen p-0 sm:p-4">
+
+  <!-- 📲 Top Slide-Down "Download App" Popup (Only shown in Web Browser, NOT inside APK / installed PWA) -->
+  <div id="browser-download-app-popup" class="hidden fixed top-2.5 inset-x-0 z-[95] px-3 flex justify-center pointer-events-none">
+    <div class="top-download-popup-anim pointer-events-auto w-full max-w-md bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white rounded-2xl border-2 border-amber-400/80 shadow-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-base font-black shrink-0 shadow-md">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <p id="browser-dl-popup-title" class="text-xs font-black text-white tracking-tight truncate">Download App</p>
+            <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0">APK</span>
+          </div>
+          <p id="browser-dl-popup-sub" class="text-[10px] text-amber-300 font-semibold truncate">तेज़ बुकिंग व लाइव अलर्ट के लिए ऐप डाउनलोड करें</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-browser-popup-download" type="button" onclick="goToAppDownloadPage()" class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-95 text-slate-950 font-black text-[11px] px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1 transition cursor-pointer">
+          <i class="fa-solid fa-download text-[10px]"></i>
+          <span id="browser-dl-popup-btn-text">Download</span>
+        </button>
+        <button id="btn-browser-popup-close" type="button" onclick="dismissBrowserDownloadPopup()" aria-label="Close" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-xs transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- App Container: phone on desktop, full-screen on mobile -->
   <div class="w-full sm:max-w-md h-[100dvh] sm:h-[844px] bg-slate-50 sm:rounded-[36px] shadow-2xl flex flex-col overflow-hidden relative sm:border sm:border-slate-700">
@@ -5869,6 +5903,57 @@
       }, 2200);
     })();
 
+    // ── Browser-only Top "Download App" Slide-Down Popup ──
+    function isRunningInNativeOrApp() {
+      const hasBridge = Boolean(typeof window !== 'undefined' && window.AndroidBridge && (typeof window.AndroidBridge.isNative !== 'function' || window.AndroidBridge.isNative()));
+      const standalone = typeof isStandalonePWA === 'function' ? isStandalonePWA() : false;
+      return hasBridge || standalone;
+    }
+
+    function getAppDownloadPageUrl() {
+      try {
+        if (typeof window !== 'undefined' && window.location && window.location.protocol && window.location.protocol.startsWith('http')) {
+          return new URL('./download/', window.location.href).href;
+        }
+      } catch (e) {}
+      return 'https://puncherwala.in/download/';
+    }
+
+    function goToAppDownloadPage() {
+      const target = getAppDownloadPageUrl();
+      if (typeof window !== 'undefined' && window.location) {
+        window.location.href = target;
+      }
+      return target;
+    }
+
+    function dismissBrowserDownloadPopup() {
+      const el = document.getElementById('browser-download-app-popup');
+      if (el) el.classList.add('hidden');
+      try {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('pw_browser_dl_popup_closed', '1');
+      } catch (e) {}
+    }
+
+    function initBrowserDownloadPopup() {
+      if (isRunningInNativeOrApp()) return;
+      try {
+        if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('pw_browser_dl_popup_closed') === '1') return;
+      } catch (e) {}
+      const showPopup = () => {
+        if (isRunningInNativeOrApp()) return;
+        if (typeof isAppOnline !== 'undefined' && isAppOnline === false) return;
+        const el = document.getElementById('browser-download-app-popup');
+        const subEl = document.getElementById('browser-dl-popup-sub');
+        if (subEl && typeof currentLang !== 'undefined' && currentLang === 'en') {
+          subEl.innerText = 'Install Android app for faster roadside help';
+        }
+        if (el) el.classList.remove('hidden');
+      };
+      setTimeout(showPopup, 400);
+    }
+    initBrowserDownloadPopup();
+
     // ══════════════════════════════════════════════
     //  PUSH & LOCAL NOTIFICATIONS SYSTEM
     // ══════════════════════════════════════════════
@@ -6256,7 +6341,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=9')
+        navigator.serviceWorker.register('./sw.js?v=10')
           .then(reg => {
             if (reg) reg.update();
           })
