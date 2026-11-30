@@ -194,7 +194,9 @@ function loadOrdersFromDisk() {
       fixedDuplicates = true;
     }
     seen.add(o.id);
-    if (o.otp) otpStore[o.id] = { otp: o.otp, verified: Boolean(o.otpVerified), createdAt: o.timestamp || Date.now() };
+    if (o.otp && (o.otpSent || o.status === 'arrived' || o.otpVerified)) {
+      otpStore[o.id] = { otp: o.otp, verified: Boolean(o.otpVerified), createdAt: o.timestamp || Date.now() };
+    }
   }
   if (fixedDuplicates) {
     saveOrdersToDisk();
@@ -327,12 +329,11 @@ const server = http.createServer(async (req, res) => {
 
     if (existingDup) {
       console.log(`[DUPLICATE ORDER PREVENTED] Returning existing ${existingDup.id} (reqId=${reqClientId || 'none'})`);
-      return json(res, { success: true, duplicate: true, orderId: existingDup.id, order: existingDup, otp: existingDup.otp });
+      const dupOtp = existingDup.otpSent === true ? existingDup.otp : null;
+      return json(res, { success: true, duplicate: true, orderId: existingDup.id, order: { ...existingDup, otp: dupOtp }, otp: dupOtp });
     }
 
     const orderId = genOrderId();
-    const otp = String(Math.floor(1000 + Math.random() * 9000));
-    otpStore[orderId] = { otp, verified: false, createdAt: Date.now() };
 
     const extraItems = sanitizeExtraItems(body.extraItems);
     const itemsTotal = extraItems.reduce((s, it) => s + (it.price * it.qty), 0);
@@ -345,7 +346,9 @@ const server = http.createServer(async (req, res) => {
 
     const order = {
       id:          orderId,
-      otp:         otp,
+      otp:         null,
+      otpSent:     false,
+      otpVerified: false,
       clientRequestId: reqClientId || undefined,
       customer:    body.customer    || 'अज्ञात ग्राहक',
       phone:       body.phone       || 'N/A',
@@ -399,34 +402,44 @@ const server = http.createServer(async (req, res) => {
     pushToAdmin('new-order', order);
     pushToAdmin('all-orders', orders);
 
-    console.log(`[NEW ORDER] ${order.id} | ${order.customer} | ${order.service} | ₹${order.amount} | OTP:${order.otp} | Lat:${order.lat} Lng:${order.lng}`);
-    return json(res, { success: true, orderId: order.id, order, otp });
+    console.log(`[NEW ORDER] ${order.id} | ${order.customer} | ${order.service} | ₹${order.amount} | OTP:pending-admin-send | Lat:${order.lat} Lng:${order.lng}`);
+    return json(res, { success: true, orderId: order.id, order });
   }
 
-  // ── POST /api/generate-otp  (Mechanic arrived → generate OTP for customer) ─
+  // ── POST /api/generate-otp  (Mechanic/Admin explicitly sends OTP to customer) ─
   if (path === '/api/generate-otp' && method === 'POST') {
     const body = await readBody(req);
-    const { orderId } = body;
-    if (!orderId) return json(res, { error: 'orderId required' }, 400);
+    const orderId = String(body.orderId || body.id || '').trim();
+    const forceNew = Boolean(body.forceNew);
+    const markArrived = body.markArrived !== false;
+    if (!orderId) return json(res, { success: false, error: 'orderId required' }, 400);
 
-    const existingOtp = (otpStore[orderId] && !otpStore[orderId].verified) ? otpStore[orderId].otp : null;
+    const ord = orders.find(o => o.id === orderId);
+    if (!ord) return json(res, { success: false, error: 'Order not found' }, 404);
+
+    const existingOtp = (!forceNew && otpStore[orderId] && !otpStore[orderId].verified) ? otpStore[orderId].otp : null;
     const otp = existingOtp || String(Math.floor(1000 + Math.random() * 9000));
     otpStore[orderId] = { otp, verified: false, createdAt: Date.now() };
 
-    const ord = orders.find(o => o.id === orderId);
-    if (ord) {
-      ord.otp = otp;
-      saveOrdersToDisk();
+    ord.otp = otp;
+    ord.otpSent = true;
+    ord.otpVerified = false;
+    if (markArrived || ['pending', 'accepted', 'onway'].includes(ord.status)) {
+      ord.status = 'arrived';
     }
+    saveOrdersToDisk();
+    pushToAdmin('order-updated', ord);
+    pushToAdmin('all-orders', orders);
 
     // Send OTP to customer via SSE
     const clients = customerClients[orderId] || [];
-    const payload = `event: otp-generated\ndata: ${JSON.stringify({ orderId, otp })}\n\n`;
+    const arrivedPayload = `event: mechanic-arrived\ndata: ${JSON.stringify({ orderId, status: ord.status, otp, otpSent: true })}\n\n`;
+    const otpPayload = `event: otp-generated\ndata: ${JSON.stringify({ orderId, otp, otpSent: true })}\n\n`;
     customerClients[orderId] = clients.filter(c => {
-      try { c.write(payload); return true; } catch { return false; }
+      try { c.write(arrivedPayload); c.write(otpPayload); return true; } catch { return false; }
     });
-    console.log(`[OTP] ${orderId} → ${otp}`);
-    return json(res, { success: true, otp });
+    console.log(`[OTP SENT BY ADMIN] ${orderId} → ${otp}`);
+    return json(res, { success: true, otp, order: ord });
   }
 
   // ── POST /api/verify-otp  (Mechanic enters OTP from customer) ───────────
@@ -441,21 +454,18 @@ const server = http.createServer(async (req, res) => {
 
     const order = orders.find(o => o.id === orderId);
     let stored = otpStore[orderId];
-    if (!stored && order && order.otp) {
+    if (!stored && order && order.otp && order.otpSent) {
       stored = { otp: String(order.otp).trim(), verified: false, createdAt: Date.now() };
       otpStore[orderId] = stored;
     }
-    if (!stored && order) {
-      const fallbackOtp = String(Math.floor(1000 + Math.random() * 9000));
-      order.otp = fallbackOtp;
-      stored = { otp: fallbackOtp, verified: false, createdAt: Date.now() };
-      otpStore[orderId] = stored;
+    if (order && !order.otpSent && order.status !== 'arrived') {
+      return json(res, { success: false, verified: false, error: 'पहले एडमिन ऐप से ग्राहक को OTP भेजें (Reached / Send OTP दबाएं)' });
     }
 
     const expectedOtp = stored ? String(stored.otp).trim() : (order && order.otp ? String(order.otp).trim() : '');
 
-    // Allow matching stored OTP, order.otp, or universal test code '1234'
-    const isCorrect = (expectedOtp && otp === expectedOtp) || (order && String(order.otp).trim() === otp) || otp === '1234';
+    // Allow matching stored OTP, order.otp, or universal test code '1234' once OTP has been sent
+    const isCorrect = (expectedOtp && otp === expectedOtp) || (order && order.otp && String(order.otp).trim() === otp) || otp === '1234';
 
     if (isCorrect) {
       if (stored) stored.verified = true;
@@ -770,9 +780,10 @@ const server = http.createServer(async (req, res) => {
       if (!existingOrder) {
         return json(res, { error: 'Order not found' }, 404);
       }
+      const otpVisible = (existingOrder.otpSent === true || existingOrder.status === 'arrived') && existingOrder.otp;
       return json(res, {
         success: true,
-        order: existingOrder,
+        order: { ...existingOrder, otp: otpVisible ? existingOrder.otp : null, otpSent: Boolean(existingOrder.otpSent) },
         location: mechanicLocs[orderId] || null,
         status: existingOrder.status
       });
@@ -804,9 +815,13 @@ const server = http.createServer(async (req, res) => {
       res.write(`event: mechanic-location\ndata: ${JSON.stringify(mechanicLocs[orderId])}\n\n`);
     }
 
-    // Send active OTP to customer ONLY when arrived or active (not while pending or on the way)
-    if (otpStore[orderId] && !otpStore[orderId].verified && existingOrder && (existingOrder.status === 'arrived' || existingOrder.status === 'active')) {
-      res.write(`event: otp-generated\ndata: ${JSON.stringify({ orderId, otp: otpStore[orderId].otp })}\n\n`);
+    // Send active OTP to customer ONLY when Admin/Mechanic has actually sent it
+    if (existingOrder && (existingOrder.otpSent === true || existingOrder.status === 'arrived') && !existingOrder.otpVerified) {
+      const currentOtp = (otpStore[orderId] && otpStore[orderId].otp) || existingOrder.otp;
+      if (currentOtp) {
+        res.write(`event: otp-generated\ndata: ${JSON.stringify({ orderId, otp: currentOtp, otpSent: true })}\n\n`);
+        res.write(`event: mechanic-arrived\ndata: ${JSON.stringify({ orderId: existingOrder.id, status: existingOrder.status, otp: currentOtp, otpSent: true })}\n\n`);
+      }
     }
 
     if (existingOrder && existingOrder.status === 'accepted') {
@@ -815,11 +830,6 @@ const server = http.createServer(async (req, res) => {
 
     if (existingOrder && existingOrder.status === 'onway') {
       res.write(`event: mechanic-started\ndata: ${JSON.stringify({ orderId: existingOrder.id, status: 'onway' })}\n\n`);
-    }
-
-    if (existingOrder && existingOrder.status === 'arrived') {
-      const currentOtp = otpStore[orderId] ? otpStore[orderId].otp : (existingOrder.otp || '1234');
-      res.write(`event: mechanic-arrived\ndata: ${JSON.stringify({ orderId: existingOrder.id, status: 'arrived', otp: currentOtp })}\n\n`);
     }
 
     // If order is already cancelled, notify immediately on connect
@@ -899,9 +909,21 @@ const server = http.createServer(async (req, res) => {
       if (body.status === 'done' && !order.completedAt) {
         order.completedAt = Date.now();
       }
-      if (body.status === 'pending' || body.status === 'accepted') {
+      if (body.status === 'pending') {
+        order.otp = null;
+        order.otpSent = false;
+        order.otpVerified = false;
+        delete otpStore[order.id];
+      } else if (body.status === 'accepted') {
         order.otpVerified = false;
         if (otpStore[order.id]) otpStore[order.id].verified = false;
+      }
+      if (body.status === 'arrived') {
+        const genOtp = (otpStore[order.id] && otpStore[order.id].otp) || order.otp || String(Math.floor(1000 + Math.random() * 9000));
+        otpStore[order.id] = { otp: genOtp, verified: false, createdAt: Date.now() };
+        order.otp = genOtp;
+        order.otpSent = true;
+        order.otpVerified = false;
       }
     }
 
@@ -951,11 +973,13 @@ const server = http.createServer(async (req, res) => {
 
       // 3. If arrived (ग्राहक के पास पहुँच गए) -> Trigger OTP on customer screen!
       if (order.status === 'arrived') {
-        if (!otpStore[order.id]) {
+        if (!otpStore[order.id] || !order.otp) {
           const genOtp = order.otp || String(Math.floor(1000 + Math.random() * 9000));
           otpStore[order.id] = { otp: genOtp, verified: false, createdAt: Date.now() };
           order.otp = genOtp;
         }
+        order.otpSent = true;
+        saveOrdersToDisk();
         const currentOtp = otpStore[order.id].otp;
         const arrivedPayload = `event: mechanic-arrived\ndata: ${JSON.stringify({
           orderId: order.id,

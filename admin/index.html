@@ -2524,8 +2524,10 @@
               </button>
             </div>
             <p id="live-card-otp-error-${order.id}" class="text-red-600 text-[11px] font-bold mt-1.5 hidden"></p>
-            <div class="flex items-center justify-between mt-2 pt-2 border-t border-blue-200/60">
-              <span class="text-[10px] text-slate-500">यदि ग्राहक के फोन में नेटवर्क समस्या हो:</span>
+            <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-blue-200/60">
+              <button type="button" onclick="mechanicArrived('${order.id}', true)" class="text-[11px] bg-blue-100 hover:bg-blue-200 text-blue-800 font-extrabold px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1">
+                <i class="fa-solid fa-paper-plane text-[10px]"></i> OTP पुनः भेजें (Resend)
+              </button>
               <button onclick="updateOrderStatus('${order.id}', 'active')" class="text-[11px] text-blue-700 hover:text-blue-900 font-bold underline">
                 बिना OTP काम शुरू करें
               </button>
@@ -2554,30 +2556,34 @@
             </div>
           ` : ''}
 
-          <!-- 2. ACCEPTED: Start Ride -->
+          <!-- 2. ACCEPTED: Start Ride or Send OTP -->
           ${isAccepted ? `
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <button onclick="startRide('${order.id}')"
-                class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-500/30 transition transform active:scale-95">
-                <i class="fa-solid fa-car-side text-base"></i> 🚗 राइड शुरू करें (Start Ride)
+                class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/30 transition transform active:scale-95">
+                <i class="fa-solid fa-car-side text-sm"></i> 🚗 राइड शुरू करें
+              </button>
+              <button onclick="markCustomerArrived('${order.id}')"
+                class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md transition transform active:scale-95">
+                <i class="fa-solid fa-key text-xs"></i> 📲 OTP भेजें
               </button>
               <button onclick="openCancelModal('${order.id}')"
-                class="bg-red-50 hover:bg-red-100 border border-red-300 text-red-600 font-bold py-2.5 px-3.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                class="bg-red-50 hover:bg-red-100 border border-red-300 text-red-600 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1 transition">
                 <i class="fa-solid fa-ban"></i> कैंसल
               </button>
               <a href="tel:${order.phone}"
-                class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-3.5 rounded-xl text-xs flex items-center justify-center gap-1 transition shadow-sm">
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1 transition shadow-sm">
                 <i class="fa-solid fa-phone text-emerald-600"></i>
               </a>
             </div>
           ` : ''}
 
-          <!-- 3. ON THE WAY: Reached / Arrived -->
+          <!-- 3. ON THE WAY: Reached / Arrived & Send OTP -->
           ${isOnWay ? `
             <div class="flex items-center gap-2">
               <button onclick="markCustomerArrived('${order.id}')"
                 class="flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-black py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-500/30 transition transform active:scale-95 animate-pulse">
-                <i class="fa-solid fa-location-dot text-base"></i> 📍 ग्राहक के पास पहुँच गए (Reached)
+                <i class="fa-solid fa-location-dot text-base"></i> 📍 पहुँच गए • OTP भेजें (Send OTP)
               </button>
               <button onclick="openMapModal('${order.id}', ${order.lat || 0}, ${order.lng || 0}, '${order.customer}', '${order.phone}', '${(order.vehicle||'').toUpperCase()}', '${order.vehicleModel||''}', '${order.vehicleNumber||''}')"
                 class="bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-700 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1 transition">
@@ -2988,8 +2994,10 @@
               </button>
             </div>
             <p id="otp-error-${o.id}" class="text-red-600 text-[11px] font-bold mt-1 hidden"></p>
-            <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-blue-200/60">
-              <span class="text-[10px] text-slate-500">नेटवर्क न होने पर:</span>
+            <div class="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-blue-200/60">
+              <button type="button" onclick="mechanicArrived('${o.id}', true)" class="text-[11px] bg-blue-100 hover:bg-blue-200 text-blue-800 font-extrabold px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1">
+                <i class="fa-solid fa-paper-plane text-[10px]"></i> OTP पुनः भेजें
+              </button>
               <button onclick="updateOrderStatus('${o.id}', 'active')" class="text-[11px] text-blue-700 hover:text-blue-900 font-bold underline">
                 बिना OTP काम शुरू करें
               </button>
@@ -3013,22 +3021,25 @@
             </button>
           </div>` : ''}
 
-          <!-- 2. ACCEPTED: Start Ride -->
+          <!-- 2. ACCEPTED: Start Ride or Send OTP -->
           ${o.status === 'accepted' ? `
-          <div class="flex gap-2 mt-2.5">
-            <button onclick="startRide('${o.id}')" class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-md shadow-blue-500/25">
-              <i class="fa-solid fa-car-side"></i> 🚗 राइड शुरू करें (Start Ride)
+          <div class="flex gap-2 mt-2.5 flex-wrap">
+            <button onclick="startRide('${o.id}')" class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/25">
+              <i class="fa-solid fa-car-side"></i> 🚗 राइड शुरू करें
+            </button>
+            <button onclick="markCustomerArrived('${o.id}')" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md">
+              <i class="fa-solid fa-key"></i> 📲 OTP भेजें
             </button>
             <button onclick="openCancelModal('${o.id}')" class="bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 font-bold px-3 py-2.5 rounded-xl text-xs transition">
               <i class="fa-solid fa-ban"></i> कैंसल
             </button>
           </div>` : ''}
 
-          <!-- 3. ON THE WAY: Reached / Arrived -->
+          <!-- 3. ON THE WAY: Reached / Arrived & Send OTP -->
           ${o.status === 'onway' ? `
           <div class="flex gap-2 mt-2.5">
             <button onclick="markCustomerArrived('${o.id}')" class="flex-1 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-black py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-md shadow-emerald-500/25 animate-pulse">
-              <i class="fa-solid fa-location-dot"></i> 📍 ग्राहक के पास पहुँच गए (Reached)
+              <i class="fa-solid fa-location-dot"></i> 📍 पहुँच गए • OTP भेजें (Send OTP)
             </button>
             <button onclick="openCancelModal('${o.id}')" class="bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 font-bold px-3 py-2.5 rounded-xl text-xs transition">
               <i class="fa-solid fa-ban"></i>
@@ -3118,9 +3129,7 @@
     }
 
     function markCustomerArrived(orderId) {
-      updateOrderStatus(orderId, 'arrived');
-      mechanicArrived(orderId);
-      showToast(`📍 ग्राहक के पास पहुँच गए! ग्राहक से OTP पूछकर दर्ज करें।`);
+      mechanicArrived(orderId, false);
     }
 
     function updateOrderStatus(orderId, newStatus, reason = '') {
@@ -3414,20 +3423,39 @@
     }
 
     // ---- OTP Functions ----
-    function mechanicArrived(orderId) {
+    function mechanicArrived(orderId, forceNew = false) {
+      const order = orders.find(o => o.id === orderId);
+      if (order) {
+        order.status = 'arrived';
+        order.otpSent = true;
+        order._localUpdated = Date.now();
+        dropCustomerPin(order);
+        if (activeLiveCardOrderId === orderId) updateLiveLocationCard(order, true);
+        renderOrdersList(true);
+        renderRecentOrders();
+      }
       fetch(`${SERVER}/api/generate-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId })
+        body: JSON.stringify({ orderId, markArrived: true, forceNew: Boolean(forceNew) })
       })
       .then(r => r.json())
       .then(data => {
-        if (data.success) {
-          const order = orders.find(o => o.id === orderId);
-          if (order && data.otp) order.otp = data.otp;
-          renderOrdersList();
-          if (activeLiveCardOrderId === orderId && order) updateLiveLocationCard(order);
-          showToast(`📱 OTP भेजा गया! ग्राहक को मिल गया होगा।`);
+        if (data && data.success) {
+          if (data.order) {
+            const idx = orders.findIndex(o => o.id === orderId);
+            if (idx !== -1) orders[idx] = { ...orders[idx], ...data.order, _localUpdated: Date.now() };
+          } else if (order && data.otp) {
+            order.otp = data.otp;
+            order.otpSent = true;
+          }
+          renderOrdersList(true);
+          renderRecentOrders();
+          const latest = orders.find(o => o.id === orderId) || order;
+          if (activeLiveCardOrderId === orderId && latest) updateLiveLocationCard(latest, true);
+          showToast(forceNew ? `📲 नया OTP ग्राहक को पुनः भेजा गया!` : `📱 ग्राहक को OTP भेज दिया गया है! उनसे पूछकर यहाँ डालें।`);
+        } else {
+          showToast('❌ ' + ((data && data.error) || 'OTP भेजने में समस्या आई'));
         }
       })
       .catch(() => showToast('❌ Server से जुड़ नहीं पाए'));

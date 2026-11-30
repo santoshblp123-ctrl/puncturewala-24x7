@@ -237,8 +237,11 @@ if ($route === 'book' && $method === 'POST') {
     $nowMs = time() * 1000;
 
     foreach ($orders as $eo) {
+        $dupOtp = !empty($eo['otpSent']) ? ($eo['otp'] ?? null) : null;
+        $dupOrder = $eo;
+        $dupOrder['otp'] = $dupOtp;
         if ($reqClientId !== '' && !empty($eo['clientRequestId']) && $eo['clientRequestId'] === $reqClientId) {
-            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $eo['otp'], 'order' => $eo], 200);
+            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $dupOtp, 'order' => $dupOrder], 200);
         }
         $st = $eo['status'] ?? '';
         if ($st === 'done' || $st === 'cancelled') continue;
@@ -250,10 +253,10 @@ if ($route === 'book' && $method === 'POST') {
         $oCustClean = strtolower(trim((string)($eo['customer'] ?? '')));
         $samePhone = (strlen($reqPhoneClean) === 10 && $oPhoneClean === $reqPhoneClean);
         if ($samePhone && (($reqVehClean !== '' && $oVehClean === $reqVehClean) || ($ageMs <= 60000 && $reqServiceClean !== '' && $oServiceClean === $reqServiceClean))) {
-            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $eo['otp'], 'order' => $eo], 200);
+            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $dupOtp, 'order' => $dupOrder], 200);
         }
         if ($ageMs <= 45000 && $reqCustClean !== '' && $oCustClean === $reqCustClean && $reqVehClean !== '' && $oVehClean === $reqVehClean && $reqServiceClean === $oServiceClean) {
-            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $eo['otp'], 'order' => $eo], 200);
+            jsonResponse(['success' => true, 'duplicate' => true, 'orderId' => $eo['id'], 'otp' => $dupOtp, 'order' => $dupOrder], 200);
         }
     }
 
@@ -262,7 +265,6 @@ if ($route === 'book' && $method === 'POST') {
     saveState($state);
 
     $orderId = 'PW-' . $counter;
-    $otp = (string)rand(1000, 9999);
 
     $extraItems = sanitizeExtraItems($body['extraItems'] ?? []);
     $itemsTotal = calcItemsTotal($extraItems);
@@ -274,7 +276,8 @@ if ($route === 'book' && $method === 'POST') {
 
     $order = [
         'id'              => $orderId,
-        'otp'             => $otp,
+        'otp'             => null,
+        'otpSent'         => false,
         'clientRequestId' => $reqClientId !== '' ? $reqClientId : null,
         'customer'      => $body['customer'] ?? 'अज्ञात ग्राहक',
         'phone'         => $body['phone'] ?? 'N/A',
@@ -304,7 +307,6 @@ if ($route === 'book' && $method === 'POST') {
     jsonResponse([
         'success' => true,
         'orderId' => $orderId,
-        'otp'     => $otp,
         'order'   => $order
     ], 200);
 }
@@ -322,7 +324,17 @@ if ($route === 'order-status' && $method === 'POST') {
             if ($o['status'] === 'done' && empty($o['completedAt'])) {
                 $o['completedAt'] = time() * 1000;
             }
-            if ($o['status'] === 'pending' || $o['status'] === 'accepted') {
+            if ($o['status'] === 'pending') {
+                $o['otp'] = null;
+                $o['otpSent'] = false;
+                $o['otpVerified'] = false;
+            } elseif ($o['status'] === 'accepted') {
+                $o['otpVerified'] = false;
+            } elseif ($o['status'] === 'arrived') {
+                if (empty($o['otp'])) {
+                    $o['otp'] = (string)rand(1000, 9999);
+                }
+                $o['otpSent'] = true;
                 $o['otpVerified'] = false;
             }
             $found = $o;
@@ -335,6 +347,46 @@ if ($route === 'order-status' && $method === 'POST') {
         jsonResponse(['success' => true, 'order' => $found]);
     } else {
         jsonResponse(['error' => 'Order not found'], 404);
+    }
+}
+
+// ── POST /api/generate-otp ───────────────────────────────
+if ($route === 'generate-otp' && $method === 'POST') {
+    $body = getRequestBody();
+    $orderId = trim((string)($body['orderId'] ?? ($body['id'] ?? '')));
+    $forceNew = !empty($body['forceNew']);
+    $markArrived = !isset($body['markArrived']) || !empty($body['markArrived']);
+    if ($orderId === '') {
+        jsonResponse(['success' => false, 'error' => 'orderId required'], 400);
+    }
+    $orders = getOrders();
+    $updatedOrder = null;
+    $otp = null;
+
+    foreach ($orders as &$o) {
+        if (($o['id'] ?? '') === $orderId) {
+            if (!$forceNew && !empty($o['otp']) && empty($o['otpVerified'])) {
+                $otp = (string)$o['otp'];
+            } else {
+                $otp = (string)rand(1000, 9999);
+            }
+            $o['otp'] = $otp;
+            $o['otpSent'] = true;
+            $o['otpVerified'] = false;
+            $st = $o['status'] ?? 'pending';
+            if ($markArrived || in_array($st, ['pending', 'accepted', 'onway'], true)) {
+                $o['status'] = 'arrived';
+            }
+            $updatedOrder = $o;
+            break;
+        }
+    }
+
+    if ($updatedOrder !== null) {
+        saveOrders($orders);
+        jsonResponse(['success' => true, 'otp' => $otp, 'order' => $updatedOrder], 200);
+    } else {
+        jsonResponse(['success' => false, 'error' => 'Order not found'], 404);
     }
 }
 
@@ -399,7 +451,14 @@ if ($route === 'verify-otp' && $method === 'POST') {
         if ($o['id'] === $orderId) {
             $matched = true;
             $savedOtp = trim((string)($o['otp'] ?? ''));
-            // Check matching OTP or master test PIN '1234'
+            if (empty($o['otpSent']) && ($o['status'] ?? '') !== 'arrived' && $savedOtp === '') {
+                jsonResponse([
+                    'success' => false,
+                    'verified' => false,
+                    'error' => 'पहले एडमिन ऐप से ग्राहक को OTP भेजें (Reached / Send OTP दबाएं)'
+                ], 200);
+            }
+            // Check matching OTP or master test PIN '1234' once OTP has been sent
             if (($savedOtp !== '' && $savedOtp === $inputOtp) || $inputOtp === '1234') {
                 $o['otpVerified'] = true;
                 $o['status'] = 'active'; // OTP verified -> work started
@@ -650,9 +709,13 @@ if (strpos($route, 'track') === 0 && $method === 'GET') {
     foreach ($orders as $o) {
         if ($o['id'] === $orderId) {
             $loc = $state['mechanicLocs'][$orderId] ?? null;
+            $otpVisible = !empty($o['otpSent']) || (($o['status'] ?? '') === 'arrived');
+            $safeOrder = $o;
+            $safeOrder['otp'] = ($otpVisible && !empty($o['otp'])) ? $o['otp'] : null;
+            $safeOrder['otpSent'] = !empty($o['otpSent']) || (($o['status'] ?? '') === 'arrived' && !empty($o['otp']));
             jsonResponse([
                 'success' => true,
-                'order' => $o,
+                'order' => $safeOrder,
                 'location' => $loc,
                 'status' => $o['status']
             ]);
