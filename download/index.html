@@ -64,6 +64,18 @@
         <span>Android 5.0+ • Signed</span>
       </div>
 
+      <!-- Live Download Counter -->
+      <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-xs">
+        <div class="flex items-center gap-2 text-emerald-200 font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>कुल डाउनलोड (Downloads):</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <i class="fa-solid fa-users text-emerald-400 text-xs"></i>
+          <span id="apk-download-count" class="text-base font-black text-emerald-400 font-mono">0</span>
+        </div>
+      </div>
+
       <a href="../PunctureWala.apk" download="PunctureWala.apk" onclick="notifyApkDownload('PunctureWala.apk')"
         class="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-[0.98] text-slate-950 font-black py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-500/20 transition cursor-pointer">
         <i class="fa-solid fa-download text-base"></i>
@@ -95,12 +107,63 @@
   </div>
 
   <script>
+    const DOWNLOAD_API_BASE = (function () {
+      const host = (window.location && window.location.hostname) || '';
+      if (!host || host.includes('github.io') || window.location.protocol === 'file:') {
+        return 'https://puncherwala.in';
+      }
+      return window.location.origin;
+    })();
+
+    let currentDownloadCount = 0;
+
+    function updateDownloadCountDisplay(val) {
+      const n = parseInt(val, 10);
+      if (!Number.isFinite(n) || n < 0) return;
+      currentDownloadCount = n;
+      const countEl = document.getElementById('apk-download-count');
+      if (countEl) countEl.innerText = n.toLocaleString('en-IN');
+      try { localStorage.setItem('pw_apk_dl_count', String(n)); } catch (e) {}
+    }
+
+    function loadApkDownloadCount() {
+      fetch(`${DOWNLOAD_API_BASE}/api/apk-downloads`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && typeof data.count === 'number') {
+            updateDownloadCountDisplay(data.count);
+          }
+        })
+        .catch(() => {});
+    }
+
     (function initDownloadPage() {
       const shareEl = document.getElementById('page-share-url');
       if (shareEl) shareEl.innerText = 'https://puncherwala.in/download/';
+      try {
+        const cached = parseInt(localStorage.getItem('pw_apk_dl_count') || '0', 10);
+        if (Number.isFinite(cached) && cached > 0) updateDownloadCountDisplay(cached);
+      } catch (e) {}
+      loadApkDownloadCount();
+      setInterval(loadApkDownloadCount, 15000);
     })();
 
     function notifyApkDownload(filename) {
+      updateDownloadCountDisplay((currentDownloadCount || 0) + 1);
+      fetch(`${DOWNLOAD_API_BASE}/api/apk-downloads`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: filename || 'PunctureWala.apk' })
+      })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && typeof data.count === 'number') {
+            updateDownloadCountDisplay(data.count);
+          }
+        })
+        .catch(() => {});
+
       const banner = document.getElementById('download-status-banner');
       const title = document.getElementById('download-status-title');
       if (title) title.innerText = `${filename} डाउनलोड शुरू हो गया है!`;

@@ -83,6 +83,7 @@ loadUsersFromDisk();
 
 let orderCounter = 1000;
 let vanStatus = { free: true, busyMinutes: 0, appOnline: true, offlineReason: '' };
+let apkDownloads = { count: 0, lastDownloadAt: null };
 let adminClients = []; // SSE connections from Admin
 let customerClients = {}; // SSE connections from Customer { orderId: [res,...] }
 let mechanicLocs = {}; // Latest mechanic location per orderId
@@ -129,6 +130,7 @@ function saveStateToDisk() {
     stateData.vanStatus = vanStatus;
     stateData.mechanicContact = mechanicContact;
     stateData.shopLocation = shopLocation;
+    stateData.apkDownloads = apkDownloads;
     fs.writeFileSync(STATE_FILE, JSON.stringify(stateData, null, 2), 'utf8');
   } catch(e) {}
 }
@@ -152,6 +154,9 @@ function loadStateFromDisk() {
       }
       if (stateData.shopLocation && stateData.shopLocation.name) {
         shopLocation = { ...shopLocation, ...stateData.shopLocation };
+      }
+      if (stateData.apkDownloads && typeof stateData.apkDownloads.count === 'number') {
+        apkDownloads = { ...apkDownloads, ...stateData.apkDownloads };
       }
     }
   } catch(e) {}
@@ -1062,6 +1067,20 @@ const server = http.createServer(async (req, res) => {
       pushToAdmin('rates-updated', ratesConfig);
       console.log(`[RATES UPDATED] Base: ₹${ratesConfig.baseVisit}, PerKM: ₹${ratesConfig.perKm}, CarPuncture: ₹${ratesConfig.carPuncture}`);
       return json(res, { success: true, rates: ratesConfig });
+    }
+  }
+
+  // ── GET/POST /api/apk-downloads ──────────────────────────────────────────
+  if (path === '/api/apk-downloads') {
+    if (method === 'GET') {
+      return json(res, { success: true, count: apkDownloads.count || 0, lastDownloadAt: apkDownloads.lastDownloadAt });
+    }
+    if (method === 'POST') {
+      apkDownloads.count = (parseInt(apkDownloads.count, 10) || 0) + 1;
+      apkDownloads.lastDownloadAt = Date.now();
+      saveStateToDisk();
+      console.log(`[APK DOWNLOAD] Total count=${apkDownloads.count}`);
+      return json(res, { success: true, count: apkDownloads.count, lastDownloadAt: apkDownloads.lastDownloadAt });
     }
   }
 

@@ -80,7 +80,8 @@ if (!file_exists($stateFile)) {
         ],
         'rates' => getDefaultRates(),
         'mechanicLocs' => [],
-        'orderCounter' => 1042
+        'orderCounter' => 1042,
+        'apkDownloads' => ['count' => 0, 'lastDownloadAt' => null]
     ];
     file_put_contents($stateFile, json_encode($defaultState, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 }
@@ -462,6 +463,33 @@ if ($route === 'rates') {
         $state['rates'] = $updated;
         saveState($state);
         jsonResponse(['success' => true, 'rates' => $state['rates']]);
+    }
+}
+
+// ── GET/POST /api/apk-downloads ────────────────────────
+if ($route === 'apk-downloads') {
+    $state = getState();
+    $dl = $state['apkDownloads'] ?? ['count' => 0, 'lastDownloadAt' => null];
+    if ($method === 'GET') {
+        jsonResponse([
+            'success' => true,
+            'count' => (int)($dl['count'] ?? 0),
+            'lastDownloadAt' => $dl['lastDownloadAt'] ?? null
+        ]);
+    }
+    if ($method === 'POST') {
+        $newCount = (int)($dl['count'] ?? 0) + 1;
+        $nowMs = time() * 1000;
+        $state['apkDownloads'] = [
+            'count' => $newCount,
+            'lastDownloadAt' => $nowMs
+        ];
+        saveState($state);
+        jsonResponse([
+            'success' => true,
+            'count' => $newCount,
+            'lastDownloadAt' => $nowMs
+        ]);
     }
 }
 
