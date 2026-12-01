@@ -668,7 +668,7 @@
           <!-- Service Grid -->
           <div class="grid grid-cols-2 gap-3">
             <!-- Service 1: Puncture Repair -->
-            <div onclick="selectService('puncture')" id="card-service-puncture" class="group cursor-pointer border-2 border-amber-500 bg-amber-50/50 rounded-2xl p-3.5 min-h-[144px] flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] shadow-md ring-2 ring-amber-400/25 relative overflow-hidden">
+            <div onclick="onPunctureCardClick()" id="card-service-puncture" class="group cursor-pointer border-2 border-amber-500 bg-amber-50/50 rounded-2xl p-3.5 min-h-[144px] flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] shadow-md ring-2 ring-amber-400/25 relative overflow-hidden">
               <div class="absolute -right-3 -bottom-3 text-amber-500/10 text-6xl pointer-events-none group-hover:scale-110 transition-transform duration-300">
                 <i class="fa-solid fa-circle-radiation"></i>
               </div>
@@ -681,8 +681,12 @@
               <div class="mt-3 relative z-10">
                 <h4 data-i18n="srv_puncture_title" class="font-extrabold text-[13px] leading-tight text-slate-900">पंचर रिपेयर</h4>
                 <p data-i18n="srv_puncture_desc" class="text-[10.5px] text-slate-500 mt-0.5 leading-snug">ट्यूबलेस / ट्यूब पंचर मरम्मत</p>
-                <div class="mt-2">
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
                   <span data-i18n="srv_puncture_rate" class="inline-block text-[11px] font-black text-amber-900 bg-amber-100/90 border border-amber-200 px-2 py-0.5 rounded-lg">₹100 + विज़िट चार्ज</span>
+                  <span id="puncture-card-tyre-pill" class="inline-flex items-center gap-1 text-[9.5px] font-extrabold bg-slate-900 text-amber-300 px-2 py-0.5 rounded-md">
+                    <span id="puncture-card-tyre-label">Tubeless</span>
+                    <i class="fa-solid fa-chevron-down text-[8px]"></i>
+                  </span>
                 </div>
               </div>
             </div>
@@ -745,6 +749,22 @@
                   <span data-i18n="srv_stepney_rate" class="inline-block text-[11px] font-black text-purple-900 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-lg">₹150 + विज़िट चार्ज</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Inline Puncture Tyre Type Switcher (Visible when Puncture Repair is selected) -->
+          <div id="puncture-tyre-inline-bar" class="bg-amber-50/90 border border-amber-200 rounded-2xl p-2.5 flex items-center justify-between gap-2 transition-all">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <i class="fa-solid fa-circle-dot text-amber-600 text-xs shrink-0"></i>
+              <span data-i18n="puncture_tyre_label" class="text-[11px] font-extrabold text-slate-800 truncate">Tyre Type:</span>
+            </div>
+            <div class="inline-flex bg-white border border-amber-200 rounded-xl p-0.5 gap-1 shrink-0 shadow-2xs">
+              <button type="button" id="btn-inline-tyre-tubeless" onclick="setPunctureTyreType('tubeless', false)" class="px-2.5 py-1 rounded-lg text-[10.5px] font-black transition bg-slate-900 text-amber-400 shadow-2xs cursor-pointer">
+                <span id="inline-tubeless-label">Tubeless</span> (<span id="inline-tubeless-rate">₹100</span>)
+              </button>
+              <button type="button" id="btn-inline-tyre-tube" onclick="setPunctureTyreType('tube', false)" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                <span id="inline-tube-label">Tube Tyre</span> (<span id="inline-tube-rate">₹120</span>)
+              </button>
             </div>
           </div>
 
@@ -1744,6 +1764,56 @@
       </div>
     </div>
 
+    <!-- 🛞 6. PUNCTURE TYRE TYPE SELECTOR MODAL (Tubeless vs Tube Tyre) -->
+    <div id="modal-puncture-tyre-type" onclick="if(event.target===this) closePunctureTyreModal()" class="hidden fixed inset-0 z-[115] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+      <div class="modal-in bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl w-full max-w-sm text-white shadow-2xl overflow-hidden">
+        <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400"></div>
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h3 data-i18n="tyre_modal_title" class="text-base font-black text-white leading-tight">Select Puncture Tyre Type</h3>
+            <p data-i18n="tyre_modal_subtitle" class="text-[11px] text-slate-400 mt-0.5">Choose Tube Tyre or Tubeless for accurate service &amp; rate</p>
+          </div>
+          <button type="button" onclick="closePunctureTyreModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm shrink-0 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-4 grid grid-cols-2 gap-3">
+          <button type="button" id="modal-opt-tubeless" onclick="setPunctureTyreType('tubeless', true)" class="text-left rounded-2xl p-3.5 border-2 border-amber-500 bg-amber-500/10 hover:bg-amber-500/20 transition-all cursor-pointer flex flex-col justify-between min-h-[146px] relative">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-lg shadow-md">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <span id="modal-tubeless-check" class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px]">
+                <i class="fa-solid fa-check"></i>
+              </span>
+            </div>
+            <div class="mt-3">
+              <p data-i18n="tyre_opt_tubeless_title" class="font-black text-sm text-white">Tubeless</p>
+              <p data-i18n="tyre_opt_tubeless_desc" class="text-[10.5px] text-slate-300 mt-0.5 leading-snug">Quick plug / strip repair without wheel removal</p>
+              <p id="modal-tubeless-price" class="inline-block mt-2 text-xs font-black text-amber-300 bg-slate-950/80 border border-amber-500/40 px-2 py-0.5 rounded-lg">₹100</p>
+            </div>
+          </button>
+
+          <button type="button" id="modal-opt-tube" onclick="setPunctureTyreType('tube', true)" class="text-left rounded-2xl p-3.5 border-2 border-slate-700 bg-slate-800/80 hover:border-amber-400 hover:bg-slate-800 transition-all cursor-pointer flex flex-col justify-between min-h-[146px] relative">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-300 border border-blue-400/40 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-circle-dot"></i>
+              </div>
+              <span id="modal-tube-check" class="hidden w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px]">
+                <i class="fa-solid fa-check"></i>
+              </span>
+            </div>
+            <div class="mt-3">
+              <p data-i18n="tyre_opt_tube_title" class="font-black text-sm text-white">Tube Tyre</p>
+              <p data-i18n="tyre_opt_tube_desc" class="text-[10.5px] text-slate-300 mt-0.5 leading-snug">Wheel removal, tube patch &amp; valve repair</p>
+              <p id="modal-tube-price" class="inline-block mt-2 text-xs font-black text-blue-300 bg-slate-950/80 border border-blue-500/40 px-2 py-0.5 rounded-lg">₹120</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- 📱 Apple iPhone Install Popup Guide Modal -->
@@ -1924,6 +1994,13 @@
         srv_puncture_title: 'पंचर रिपेयर',
         srv_puncture_desc: 'ट्यूबलेस / ट्यूब पंचर मरम्मत',
         srv_puncture_rate: '₹100 + विज़िट चार्ज',
+        puncture_tyre_label: 'पंचर टायर चुनें:',
+        tyre_modal_title: 'पंचर टायर का प्रकार चुनें',
+        tyre_modal_subtitle: 'बताएं कि आपकी गाड़ी में ट्यूब वाला टायर है या ट्यूबलेस',
+        tyre_opt_tubeless_title: 'ट्यूबलेस (Tubeless)',
+        tyre_opt_tubeless_desc: 'बिना पहिया खोले प्लग/स्ट्रिप रिपेयर',
+        tyre_opt_tube_title: 'ट्यूब टायर (Tube Tyre)',
+        tyre_opt_tube_desc: 'पहिया खोलकर ट्यूब पैच / वाल्व मरम्मत',
 
         srv_tyre_badge: 'वैन स्टॉक',
         srv_tyre_title: 'नया/पुराना टायर लें',
@@ -2103,6 +2180,13 @@
         srv_puncture_title: 'Puncture Repair',
         srv_puncture_desc: 'Tubeless / Tube puncture repair',
         srv_puncture_rate: '₹100 + Visit Charges',
+        puncture_tyre_label: 'Tyre Type:',
+        tyre_modal_title: 'Select Puncture Tyre Type',
+        tyre_modal_subtitle: 'Choose Tube Tyre or Tubeless for accurate service & rate',
+        tyre_opt_tubeless_title: 'Tubeless',
+        tyre_opt_tubeless_desc: 'Quick plug / strip repair without wheel removal',
+        tyre_opt_tube_title: 'Tube Tyre',
+        tyre_opt_tube_desc: 'Wheel removal, tube patch & valve repair',
 
         srv_tyre_badge: 'Van Stock',
         srv_tyre_title: 'Buy New/Old Tyre',
@@ -3382,6 +3466,7 @@
     let currentDistanceKm = 4.5;
     let selectedVehicle = 'car';
     let selectedServiceType = 'puncture';
+    let selectedPunctureTyreType = 'tubeless';
     let isFastService = false;
     let isVanBusy = false;
     let busyMinutesLeft = 18;
@@ -3417,6 +3502,7 @@
 
     let SERVICE_PRICES = {
       puncture: { bike: 60, car: 100, suv: 100, truck: 200, name: 'पंचर रिपेयर' },
+      punctureTube: { bike: 120, car: 120, suv: 120, truck: 240, name: 'ट्यूब पंचर रिपेयर' },
       air: { bike: 30, car: 50, suv: 50, truck: 100, name: 'एयर रीफिल' },
       stepney: { bike: 80, car: 150, suv: 150, truck: 300, name: 'स्टेफनी चेंज' }
     };
@@ -3445,6 +3531,12 @@
       SERVICE_PRICES.puncture.suv = carP;
       SERVICE_PRICES.puncture.truck = Math.round(carP * 2);
 
+      SERVICE_PRICES.punctureTube = SERVICE_PRICES.punctureTube || { name: 'ट्यूब पंचर रिपेयर' };
+      SERVICE_PRICES.punctureTube.bike = tubeP;
+      SERVICE_PRICES.punctureTube.car = tubeP;
+      SERVICE_PRICES.punctureTube.suv = tubeP;
+      SERVICE_PRICES.punctureTube.truck = Math.round(tubeP * 2);
+
       SERVICE_PRICES.air.bike = Math.round(airP * 0.6);
       SERVICE_PRICES.air.car = airP;
       SERVICE_PRICES.air.suv = airP;
@@ -3458,7 +3550,10 @@
       // Update home service cards dynamically for current selected vehicle
       const isEn = currentLang === 'en';
       const visitSuffix = isEn ? ' + Visit Charges' : ' + विज़िट चार्ज';
-      const curPuncture = SERVICE_PRICES.puncture[selectedVehicle] ?? carP;
+      const isTubeSelected = (typeof selectedPunctureTyreType !== 'undefined' && selectedPunctureTyreType === 'tube');
+      const curPuncture = isTubeSelected
+        ? (SERVICE_PRICES.punctureTube[selectedVehicle] ?? tubeP)
+        : (SERVICE_PRICES.puncture[selectedVehicle] ?? carP);
       const curAir = SERVICE_PRICES.air[selectedVehicle] ?? airP;
       const curStepney = SERVICE_PRICES.stepney[selectedVehicle] ?? stepP;
 
@@ -3493,6 +3588,7 @@
       setTxt('rc-air', `₹${airP}`);
 
       if (typeof updateSelectedServicePill === 'function') updateSelectedServicePill();
+      if (typeof updatePunctureTyreUI === 'function') updatePunctureTyreUI();
       recalculateFare();
     }
 
@@ -3525,7 +3621,10 @@
       let extraKm = Math.max(0, currentDistanceKm - FREE_KM_LIMIT);
       let distanceCost = Math.round(BASE_VISIT_FEE + (extraKm * PER_KM_RATE));
 
-      const rawSrvPrice = SERVICE_PRICES[selectedServiceType]?.[selectedVehicle];
+      const isTubeSelected = (typeof selectedPunctureTyreType !== 'undefined' && selectedPunctureTyreType === 'tube');
+      const rawSrvPrice = (selectedServiceType === 'puncture' && isTubeSelected && SERVICE_PRICES.punctureTube)
+        ? SERVICE_PRICES.punctureTube[selectedVehicle]
+        : SERVICE_PRICES[selectedServiceType]?.[selectedVehicle];
       let serviceCost = (typeof rawSrvPrice === 'number') ? rawSrvPrice : 100;
       let total = distanceCost + serviceCost;
 
@@ -3700,11 +3799,99 @@
           }
         }
       });
+      const tyreInlineBar = document.getElementById('puncture-tyre-inline-bar');
+      if (tyreInlineBar && tyreInlineBar.classList) {
+        if (sType === 'puncture') tyreInlineBar.classList.remove('hidden');
+        else tyreInlineBar.classList.add('hidden');
+      }
       updateSelectedServicePill();
       recalculateFare();
       if (autoScroll) {
         const nextSettingsEl = document.getElementById('booking-next-settings');
         if (nextSettingsEl) swipeUpToSection(nextSettingsEl, nextSettingsEl, 10);
+      }
+    }
+
+    function onPunctureCardClick() {
+      selectService('puncture', false);
+      openPunctureTyreModal();
+    }
+
+    function openPunctureTyreModal() {
+      updatePunctureTyreUI();
+      const modal = document.getElementById('modal-puncture-tyre-type');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closePunctureTyreModal() {
+      const modal = document.getElementById('modal-puncture-tyre-type');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function updatePunctureTyreUI() {
+      const isEn = typeof currentLang === 'undefined' || currentLang !== 'hi';
+      const isTube = selectedPunctureTyreType === 'tube';
+      const tubelessRate = (SERVICE_PRICES.puncture && SERVICE_PRICES.puncture[selectedVehicle]) ?? 100;
+      const tubeRate = (SERVICE_PRICES.punctureTube && SERVICE_PRICES.punctureTube[selectedVehicle]) ?? 120;
+
+      const cardLabel = document.getElementById('puncture-card-tyre-label');
+      if (cardLabel) {
+        cardLabel.innerText = isTube ? (isEn ? 'Tube Tyre' : 'ट्यूब टायर') : (isEn ? 'Tubeless' : 'ट्यूबलेस');
+      }
+
+      const inlTubeless = document.getElementById('btn-inline-tyre-tubeless');
+      const inlTube = document.getElementById('btn-inline-tyre-tube');
+      const inlTubelessLbl = document.getElementById('inline-tubeless-label');
+      const inlTubeLbl = document.getElementById('inline-tube-label');
+      const inlTubelessRate = document.getElementById('inline-tubeless-rate');
+      const inlTubeRate = document.getElementById('inline-tube-rate');
+      if (inlTubelessLbl) inlTubelessLbl.innerText = isEn ? 'Tubeless' : 'ट्यूबलेस';
+      if (inlTubeLbl) inlTubeLbl.innerText = isEn ? 'Tube Tyre' : 'ट्यूब टायर';
+      if (inlTubelessRate) inlTubelessRate.innerText = `₹${tubelessRate}`;
+      if (inlTubeRate) inlTubeRate.innerText = `₹${tubeRate}`;
+      if (inlTubeless && inlTube) {
+        const activeCls = 'px-2.5 py-1 rounded-lg text-[10.5px] font-black transition bg-slate-900 text-amber-400 shadow-2xs cursor-pointer';
+        const idleCls = 'px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition text-slate-600 hover:text-slate-900 cursor-pointer';
+        inlTubeless.className = !isTube ? activeCls : idleCls;
+        inlTube.className = isTube ? activeCls : idleCls;
+      }
+
+      const modTubelessPrice = document.getElementById('modal-tubeless-price');
+      const modTubePrice = document.getElementById('modal-tube-price');
+      if (modTubelessPrice) modTubelessPrice.innerText = `₹${tubelessRate}`;
+      if (modTubePrice) modTubePrice.innerText = `₹${tubeRate}`;
+
+      const optTubeless = document.getElementById('modal-opt-tubeless');
+      const optTube = document.getElementById('modal-opt-tube');
+      const chkTubeless = document.getElementById('modal-tubeless-check');
+      const chkTube = document.getElementById('modal-tube-check');
+      if (optTubeless && optTube) {
+        const activeCardCls = 'text-left rounded-2xl p-3.5 border-2 border-amber-500 bg-amber-500/10 hover:bg-amber-500/20 transition-all cursor-pointer flex flex-col justify-between min-h-[146px] relative';
+        const idleCardCls = 'text-left rounded-2xl p-3.5 border-2 border-slate-700 bg-slate-800/80 hover:border-amber-400 hover:bg-slate-800 transition-all cursor-pointer flex flex-col justify-between min-h-[146px] relative';
+        optTubeless.className = !isTube ? activeCardCls : idleCardCls;
+        optTube.className = isTube ? activeCardCls : idleCardCls;
+      }
+      if (chkTubeless) chkTubeless.classList.toggle('hidden', isTube);
+      if (chkTube) chkTube.classList.toggle('hidden', !isTube);
+    }
+
+    function setPunctureTyreType(tyreType, fromModal = false) {
+      selectedPunctureTyreType = (tyreType === 'tube') ? 'tube' : 'tubeless';
+      selectedServiceType = 'puncture';
+      if (fromModal) closePunctureTyreModal();
+      selectService('puncture', fromModal);
+      applyRatesUI(currentRates);
+      const isEn = typeof currentLang === 'undefined' || currentLang !== 'hi';
+      if (fromModal && typeof showToast === 'function') {
+        showToast(selectedPunctureTyreType === 'tube'
+          ? (isEn ? '✅ Tube Tyre Puncture selected' : '✅ ट्यूब टायर पंचर चुना गया')
+          : (isEn ? '✅ Tubeless Puncture selected' : '✅ ट्यूबलेस पंचर चुना गया'), 'success', 2200);
       }
     }
 
@@ -4461,17 +4648,28 @@
           if (busyNote) busyNote.classList.add('hidden');
         }
 
-        document.getElementById('confirm-service-label').innerText = `${SERVICE_PRICES[selectedServiceType].name} (${selectedVehicle.toUpperCase()})`;
+        const isEnSvc = typeof currentLang !== 'undefined' && currentLang === 'en';
+        const baseSrvName = (selectedServiceType === 'puncture' && isEnSvc)
+          ? 'Puncture Repair'
+          : (SERVICE_PRICES[selectedServiceType]?.name || 'Service');
+        const tyreSuffix = (selectedServiceType === 'puncture' && typeof selectedPunctureTyreType !== 'undefined')
+          ? (selectedPunctureTyreType === 'tube'
+              ? (isEnSvc ? ' • Tube Tyre' : ' • ट्यूब टायर')
+              : (isEnSvc ? ' • Tubeless' : ' • ट्यूबलेस'))
+          : '';
+        const formattedServiceLabel = `${baseSrvName}${tyreSuffix} (${selectedVehicle.toUpperCase()})`;
+
+        document.getElementById('confirm-service-label').innerText = formattedServiceLabel;
         document.getElementById('confirm-service-cost').innerText  = `₹${fareInfo.serviceCost}`;
-        document.getElementById('confirm-dist-label').innerText    = `विज़िट + दूरी चार्ज (${currentDistanceKm.toFixed(1)} KM)`;
+        document.getElementById('confirm-dist-label').innerText    = `${isEnSvc ? 'Visit + Distance Charge' : 'विज़िट + दूरी चार्ज'} (${currentDistanceKm.toFixed(1)} KM)`;
         document.getElementById('confirm-dist-cost').innerText     = `₹${fareInfo.distanceCost}`;
         document.getElementById('confirm-total').innerText         = `₹${fareInfo.total}`;
 
-        document.getElementById('booking-summary-service').innerText      = `${SERVICE_PRICES[selectedServiceType].name} (${selectedVehicle.toUpperCase()})`;
+        document.getElementById('booking-summary-service').innerText      = formattedServiceLabel;
         document.getElementById('booking-summary-service-cost').innerText = `₹${fareInfo.serviceCost}`;
         document.getElementById('booking-summary-dist-cost').innerText    = `₹${fareInfo.distanceCost}`;
         document.getElementById('booking-summary-total').innerText        = `₹${fareInfo.total}`;
-        document.getElementById('tracking-eta').innerText                 = `${etaMin} मिनट शेष (${currentDistanceKm} KM)`;
+        document.getElementById('tracking-eta').innerText                 = `${etaMin} ${isEnSvc ? 'mins remaining' : 'मिनट शेष'} (${currentDistanceKm} KM)`;
         syncConfirmedOrderItemsUI();
         const addConfirmCard = document.getElementById('confirm-add-item-card');
         if (addConfirmCard) addConfirmCard.classList.remove('hidden');
@@ -4483,11 +4681,22 @@
       function sendToServer(lat, lng) {
         const finalOrderItems = cloneExtraItems(pendingItemsSyncQueued ? currentOrderExtraItems : initialExtraItems);
         const finalItemsTotal = calcExtraItemsTotal(finalOrderItems);
+        const isEnPayload = typeof currentLang !== 'undefined' && currentLang === 'en';
+        const baseSrvPayload = (selectedServiceType === 'puncture' && isEnPayload)
+          ? 'Puncture Repair'
+          : (SERVICE_PRICES[selectedServiceType]?.name || 'Service');
+        const activeTyre = (selectedServiceType === 'puncture' && typeof selectedPunctureTyreType !== 'undefined')
+          ? selectedPunctureTyreType
+          : '';
+        const tyreTag = activeTyre
+          ? (activeTyre === 'tube' ? (isEnPayload ? ' • Tube Tyre' : ' • ट्यूब टायर') : (isEnPayload ? ' • Tubeless' : ' • ट्यूबलेस'))
+          : '';
         const payload = {
           clientRequestId: clientRequestId || ('REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)),
           customer:      custName,
           phone:         custPhone,
-          service:       `${SERVICE_PRICES[selectedServiceType].name} (${selectedVehicle.toUpperCase()})`,
+          service:       `${baseSrvPayload}${tyreTag} (${selectedVehicle.toUpperCase()})`,
+          tyreType:      activeTyre,
           vehicle:       selectedVehicle,
           vehicleModel:  vehicleModel,
           vehicleNumber: vehicleNum,
