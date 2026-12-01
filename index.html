@@ -2965,12 +2965,15 @@
 
       // Show login screen
       const loginScreen = document.getElementById('login-screen');
-      loginScreen.style.opacity = '0';
-      loginScreen.classList.remove('hidden');
-      setTimeout(() => {
-        loginScreen.style.transition = 'opacity 0.3s ease';
-        loginScreen.style.opacity = '1';
-      }, 10);
+      if (loginScreen) {
+        loginScreen.style.display = 'flex';
+        loginScreen.style.opacity = '0';
+        loginScreen.classList.remove('hidden');
+        setTimeout(() => {
+          loginScreen.style.transition = 'opacity 0.3s ease';
+          loginScreen.style.opacity = '1';
+        }, 10);
+      }
 
       // Navigate home
       navigateTo('screen-home');
