@@ -7,7 +7,7 @@
 // Enable CORS
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
+header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Admin-Token, X-Requested-With");
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -296,6 +296,114 @@ function getRequestBody() {
     return json_decode($raw, true) ?: [];
 }
 
+define('PW_INITIAL_ADMIN_SALT', 'c2032e07318cb806c74e95a2a0f063b2');
+define('PW_INITIAL_ADMIN_HASH', '359fb7ea55d9e76997d1a6131d4ce8b37fcf4b04eaa89a3e58f68949e018b0f1');
+
+function pwBase64UrlEncode($data) {
+    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+}
+
+function pwBase64UrlDecode($str) {
+    $pad = strlen($str) % 4;
+    if ($pad) $str .= str_repeat('=', 4 - $pad);
+    return base64_decode(strtr($str, '-_', '+/'));
+}
+
+function pwRandomHex($bytes = 16) {
+    if (function_exists('random_bytes')) {
+        return bin2hex(random_bytes($bytes));
+    }
+    return bin2hex(openssl_random_pseudo_bytes($bytes));
+}
+
+function pwHashAdminPassword($password, $salt) {
+    return hash_pbkdf2('sha256', (string)$password, (string)$salt, 100000, 64, false);
+}
+
+function pwEnsureAdminAuth(&$state) {
+    $dirty = false;
+    if (!isset($state['adminAuth']) || !is_array($state['adminAuth'])) {
+        $state['adminAuth'] = [];
+        $dirty = true;
+    }
+    if (empty($state['adminAuth']['salt']) || empty($state['adminAuth']['passwordHash'])) {
+        $state['adminAuth']['salt'] = PW_INITIAL_ADMIN_SALT;
+        $state['adminAuth']['passwordHash'] = PW_INITIAL_ADMIN_HASH;
+        $state['adminAuth']['passwordChangedAt'] = (int)(time() * 1000);
+        $dirty = true;
+    }
+    if (empty($state['adminAuth']['tokenSecret'])) {
+        $state['adminAuth']['tokenSecret'] = pwRandomHex(32);
+        $dirty = true;
+    }
+    if ($dirty) {
+        saveState($state);
+    }
+    return $state['adminAuth'];
+}
+
+function pwVerifyAdminPassword($password) {
+    $state = getState();
+    $auth = pwEnsureAdminAuth($state);
+    $candidate = pwHashAdminPassword($password, $auth['salt']);
+    return hash_equals(strtolower((string)$auth['passwordHash']), strtolower($candidate));
+}
+
+function pwIssueAdminToken($remember = false) {
+    $state = getState();
+    $auth = pwEnsureAdminAuth($state);
+    $now = time() * 1000;
+    $ttlMs = $remember ? (30 * 24 * 60 * 60 * 1000) : (12 * 60 * 60 * 1000);
+    $payload = [
+        'role' => 'admin',
+        'iat' => $now,
+        'exp' => $now + $ttlMs,
+        'ver' => (int)($auth['passwordChangedAt'] ?? 0)
+    ];
+    $payloadB64 = pwBase64UrlEncode(json_encode($payload, JSON_UNESCAPED_SLASHES));
+    $sig = pwBase64UrlEncode(hash_hmac('sha256', $payloadB64, $auth['tokenSecret'], true));
+    return ['token' => $payloadB64 . '.' . $sig, 'expiresAt' => $payload['exp']];
+}
+
+function pwExtractAdminToken() {
+    if (!empty($_SERVER['HTTP_X_ADMIN_TOKEN'])) {
+        return trim((string)$_SERVER['HTTP_X_ADMIN_TOKEN']);
+    }
+    $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (!empty($authHeader) && preg_match('/^Bearer\s+(.+)$/i', $authHeader, $m)) {
+        return trim($m[1]);
+    }
+    if (!empty($_GET['adminToken'])) {
+        return trim((string)$_GET['adminToken']);
+    }
+    return '';
+}
+
+function pwIsValidAdminToken($token) {
+    if (empty($token) || strpos($token, '.') === false) return false;
+    $parts = explode('.', $token, 2);
+    if (count($parts) !== 2 || empty($parts[0]) || empty($parts[1])) return false;
+    $state = getState();
+    $auth = pwEnsureAdminAuth($state);
+    $expectedSig = pwBase64UrlEncode(hash_hmac('sha256', $parts[0], $auth['tokenSecret'], true));
+    if (!hash_equals($expectedSig, $parts[1])) return false;
+    $payload = json_decode(pwBase64UrlDecode($parts[0]), true);
+    if (!is_array($payload) || ($payload['role'] ?? '') !== 'admin') return false;
+    if (empty($payload['exp']) || (time() * 1000) > (int)$payload['exp']) return false;
+    if ((int)($payload['ver'] ?? 0) !== (int)($auth['passwordChangedAt'] ?? 0)) return false;
+    return true;
+}
+
+function pwRequireAdminAuth() {
+    if (!pwIsValidAdminToken(pwExtractAdminToken())) {
+        jsonResponse([
+            'success' => false,
+            'authRequired' => true,
+            'error' => 'एडमिन पैनल पासवर्ड सत्यापन आवश्यक है (Unauthorized)'
+        ], 401);
+    }
+}
+
 function jsonResponse($data, $code = 200) {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');
@@ -316,6 +424,56 @@ if (empty($route)) {
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
+
+// ── GET /api/admin-verify (or admin-auth/verify) ────────
+if (($route === 'admin-verify' || $route === 'admin-auth/verify') && $method === 'GET') {
+    $state = getState();
+    pwEnsureAdminAuth($state);
+    $ok = pwIsValidAdminToken(pwExtractAdminToken());
+    jsonResponse(['success' => true, 'authenticated' => $ok, 'configured' => true]);
+}
+
+// ── POST /api/admin-login (or admin-auth/login) ─────────
+if (($route === 'admin-login' || $route === 'admin-auth/login') && $method === 'POST') {
+    $body = getRequestBody();
+    $password = (string)($body['password'] ?? '');
+    $remember = !empty($body['remember']);
+    if ($password === '') {
+        jsonResponse(['success' => false, 'authenticated' => false, 'error' => '⚠️ कृपया एडमिन पासवर्ड दर्ज करें!'], 400);
+    }
+    if (!pwVerifyAdminPassword($password)) {
+        jsonResponse(['success' => false, 'authenticated' => false, 'error' => '⚠️ गलत पासवर्ड! कृपया सही एडमिन पासवर्ड दर्ज करें।'], 401);
+    }
+    $issued = pwIssueAdminToken($remember);
+    jsonResponse(['success' => true, 'authenticated' => true, 'token' => $issued['token'], 'expiresAt' => $issued['expiresAt']]);
+}
+
+// ── POST /api/admin-change-password ─────────────────────
+if (($route === 'admin-change-password' || $route === 'admin-auth/change-password') && $method === 'POST') {
+    pwRequireAdminAuth();
+    $body = getRequestBody();
+    $currentPassword = (string)($body['currentPassword'] ?? '');
+    $newPassword = trim((string)($body['newPassword'] ?? ''));
+    if (!pwVerifyAdminPassword($currentPassword)) {
+        jsonResponse(['success' => false, 'error' => '⚠️ वर्तमान (पुराना) पासवर्ड गलत है!'], 401);
+    }
+    if (strlen($newPassword) < 4) {
+        jsonResponse(['success' => false, 'error' => '⚠️ नया पासवर्ड कम से कम 4 अक्षर/अंक का होना चाहिए!'], 400);
+    }
+    $state = getState();
+    pwEnsureAdminAuth($state);
+    $state['adminAuth']['salt'] = pwRandomHex(16);
+    $state['adminAuth']['passwordHash'] = pwHashAdminPassword($newPassword, $state['adminAuth']['salt']);
+    $state['adminAuth']['passwordChangedAt'] = (int)(time() * 1000);
+    saveState($state);
+    $issued = pwIssueAdminToken(true);
+    jsonResponse([
+        'success' => true,
+        'token' => $issued['token'],
+        'expiresAt' => $issued['expiresAt'],
+        'message' => '✅ एडमिन पासवर्ड सफलतापूर्वक बदल दिया गया!'
+    ]);
+}
 
 // ── GET /api/orders ──────────────────────────────────────
 if ($route === 'orders' && $method === 'GET') {
@@ -446,6 +604,9 @@ if ($route === 'book' && $method === 'POST') {
 // ── POST /api/order-status ──────────────────────────────
 if ($route === 'order-status' && $method === 'POST') {
     $body = getRequestBody();
+    if (trim((string)($body['status'] ?? '')) !== 'cancelled') {
+        pwRequireAdminAuth();
+    }
     $orders = getOrders();
     $found = false;
 
@@ -484,6 +645,7 @@ if ($route === 'order-status' && $method === 'POST') {
 
 // ── POST /api/generate-otp ───────────────────────────────
 if ($route === 'generate-otp' && $method === 'POST') {
+    pwRequireAdminAuth();
     $body = getRequestBody();
     $orderId = trim((string)($body['orderId'] ?? ($body['id'] ?? '')));
     $forceNew = !empty($body['forceNew']);
@@ -565,6 +727,7 @@ if ($route === 'order-items' && $method === 'POST') {
 
 // ── POST /api/verify-otp ────────────────────────────────
 if ($route === 'verify-otp' && $method === 'POST') {
+    pwRequireAdminAuth();
     $body = getRequestBody();
     $orderId = trim((string)($body['orderId'] ?? ''));
     $inputOtp = trim((string)($body['otp'] ?? ''));
@@ -634,6 +797,7 @@ if ($route === 'van-status') {
         jsonResponse($vs);
     }
     if ($method === 'POST') {
+        pwRequireAdminAuth();
         $body = getRequestBody();
         $vs = array_merge(['free' => true, 'busyMinutes' => 0, 'appOnline' => true, 'offlineReason' => ''], $state['vanStatus'] ?? [], $body);
         if (isset($body['appOnline'])) $vs['appOnline'] = (bool)$body['appOnline'];
@@ -652,6 +816,7 @@ if ($route === 'mechanic-location') {
         jsonResponse($state['mechanicLocs'][$orderId] ?? ['error' => 'No location for order']);
     }
     if ($method === 'POST') {
+        pwRequireAdminAuth();
         $body = getRequestBody();
         $orderId = $body['orderId'] ?? '';
         if ($orderId) {
@@ -669,6 +834,7 @@ if ($route === 'mechanic-location') {
 
 // ── POST /api/mechanic-started ─────────────────────────
 if ($route === 'mechanic-started' && $method === 'POST') {
+    pwRequireAdminAuth();
     $body = getRequestBody();
     $orderId = $body['orderId'] ?? '';
     $orders = getOrders();
@@ -689,6 +855,7 @@ if ($route === 'mechanic-contact') {
         jsonResponse($state['mechanicContact'] ?? []);
     }
     if ($method === 'POST') {
+        pwRequireAdminAuth();
         $body = getRequestBody();
         $state['mechanicContact'] = array_merge($state['mechanicContact'] ?? [], $body);
         saveState($state);
@@ -703,6 +870,7 @@ if ($route === 'shop-location') {
         jsonResponse($state['shopLocation'] ?? []);
     }
     if ($method === 'POST') {
+        pwRequireAdminAuth();
         $body = getRequestBody();
         $state['shopLocation'] = array_merge($state['shopLocation'] ?? [], $body);
         saveState($state);
@@ -719,6 +887,7 @@ if ($route === 'rates') {
         jsonResponse($rates);
     }
     if ($method === 'POST') {
+        pwRequireAdminAuth();
         $body = getRequestBody();
         $existing = array_merge($defaults, $state['rates'] ?? []);
         $updated = $existing;
@@ -788,6 +957,7 @@ if ($route === 'mechanics') {
         jsonResponse(['success' => true, 'mechanics' => getMechanics()]);
     }
     if ($method === 'POST') {
+        pwRequireAdminAuth();
         $body = getRequestBody();
         $mechanics = getMechanics();
         if (!empty($body['id'])) {
@@ -837,6 +1007,7 @@ if ($route === 'mechanics') {
 
 // ── POST /api/delete-mechanic ──────────────────────────
 if ($route === 'delete-mechanic' && $method === 'POST') {
+    pwRequireAdminAuth();
     $body = getRequestBody();
     $id = $body['id'] ?? ($body['mechanicId'] ?? '');
     $mechanics = getMechanics();
@@ -915,6 +1086,7 @@ if ($route === 'events' && $method === 'GET') {
 
 // ── POST/GET /api/clear-orders (Admin clears all orders) ──
 if ($route === 'clear-orders' && ($method === 'POST' || $method === 'GET')) {
+    pwRequireAdminAuth();
     saveOrders([]);
     $state = getState();
     $state['mechanicLocs'] = [];
@@ -924,6 +1096,7 @@ if ($route === 'clear-orders' && ($method === 'POST' || $method === 'GET')) {
 
 // ── POST/GET /api/delete-order (Admin deletes single order permanently) ──
 if ($route === 'delete-order' && ($method === 'POST' || $method === 'GET')) {
+    pwRequireAdminAuth();
     $body = getRequestBody();
     $orderId = $body['orderId'] ?? ($body['id'] ?? ($_GET['orderId'] ?? ''));
     if ($orderId) {
@@ -1121,6 +1294,7 @@ if ($route === 'user-login' && $method === 'POST') {
 
 // ── GET /api/users (Admin gets all logged-in users) ───────────────────────
 if ($route === 'users' && $method === 'GET') {
+    pwRequireAdminAuth();
     $users = getUsers();
     $googleCount = 0;
     $phoneCount = 0;
@@ -1145,6 +1319,7 @@ if ($route === 'users' && $method === 'GET') {
 
 // ── POST /api/delete-user (Admin removes a user) ──────────────────────────
 if ($route === 'delete-user' && ($method === 'POST' || $method === 'GET')) {
+    pwRequireAdminAuth();
     $body = getRequestBody();
     $userId = $body['id'] ?? ($body['userId'] ?? ($body['uid'] ?? ($_GET['id'] ?? '')));
     if ($userId) {

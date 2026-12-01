@@ -73,6 +73,53 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex">
 
+  <!-- ========== ADMIN PANEL PASSWORD LOCK OVERLAY ========== -->
+  <div id="admin-lock-screen" class="fixed inset-0 z-[2000] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl text-white space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-2xl bg-amber-500 text-slate-950 mx-auto flex items-center justify-center text-2xl font-black shadow-lg shadow-amber-500/20">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h2 class="font-black text-xl tracking-tight text-white">एडमिन पैनल लॉक</h2>
+        <p class="text-xs text-slate-400 font-medium">PunctureWala Admin Dashboard खोलने के लिए पासवर्ड दर्ज करें</p>
+      </div>
+
+      <form onsubmit="submitAdminLogin(event)" class="space-y-4">
+        <div>
+          <label for="admin-login-password" class="block text-[11px] font-bold text-slate-300 mb-1.5">एडमिन पासवर्ड (Admin Password)</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-slate-400 text-xs"></i>
+            <input id="admin-login-password" type="password" autocomplete="current-password" required placeholder="पासवर्ड दर्ज करें"
+              class="w-full bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl pl-10 pr-10 py-3 text-sm font-bold text-white placeholder-slate-500 focus:outline-none transition">
+            <button type="button" onclick="toggleAdminPassEye('admin-login-password', this)" title="पासवर्ड देखें/छिपाएं"
+              class="absolute right-3 top-3 text-slate-400 hover:text-amber-400 text-sm cursor-pointer">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-300 font-medium cursor-pointer select-none">
+          <input id="admin-remember-device" type="checkbox" class="w-4 h-4 accent-amber-500 rounded">
+          <span>इस डिवाइस पर लॉगिन याद रखें (Trusted Device)</span>
+        </label>
+
+        <div id="admin-login-error" class="hidden bg-red-950/80 border border-red-500/50 text-red-200 text-xs font-bold px-3.5 py-2.5 rounded-xl"></div>
+
+        <button id="admin-login-submit-btn" type="submit"
+          class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-black py-3 rounded-xl text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-unlock-keyhole"></i>
+          <span>अनलॉक करें (Login)</span>
+        </button>
+      </form>
+
+      <div class="pt-2 border-t border-slate-800/80 text-center">
+        <a href="../" class="text-[11px] text-slate-400 hover:text-amber-400 font-semibold transition inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i> ग्राहक ऐप पर वापस जाएं
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- ========== SIDEBAR OVERLAY (mobile) ========== -->
   <div id="sidebar-overlay" onclick="closeSidebar()" class="hidden fixed inset-0 bg-black/50 z-20"></div>
 
@@ -141,6 +188,18 @@
           <input type="checkbox" id="global-van-toggle" onchange="toggleGlobalStatus()" class="sr-only peer" checked>
           <div class="w-9 h-5 bg-slate-600 rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
         </label>
+      </div>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onclick="openChangeAdminPassModal()"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-bold py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-key"></i>
+          <span>पासवर्ड बदलें</span>
+        </button>
+        <button type="button" onclick="lockAdminPanel()"
+          class="bg-red-950/70 hover:bg-red-900 border border-red-800/60 text-red-200 text-[11px] font-bold py-2 px-2 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-lock"></i>
+          <span>लॉक करें</span>
+        </button>
       </div>
       <button id="btn-admin-iphone-install" type="button" onclick="openAdminIosInstallGuide()"
         class="mt-3 w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
@@ -234,6 +293,11 @@
         <button onclick="simulateNewOrder()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-2.5 sm:px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
           <i class="fa-solid fa-plus"></i>
           <span class="hidden sm:inline">नया ऑर्डर (डेमो)</span>
+        </button>
+        <button type="button" onclick="lockAdminPanel()" title="एडमिन पैनल लॉक करें"
+          class="bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 hover:border-red-200 text-xs font-bold px-2.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer shrink-0">
+          <i class="fa-solid fa-lock text-xs"></i>
+          <span class="hidden md:inline">लॉक</span>
         </button>
         <div class="w-8 h-8 bg-slate-800 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">A</div>
       </div>
@@ -1136,6 +1200,70 @@
         }
       }
       return 'https://puncherwala.in';
+    })();
+
+    // ── Admin Panel Password Lock, Token Management & Fetch Interceptor ──
+    window.__pwAdminUnlocked = false;
+    let adminLiveSyncStarted = false;
+    let adminOrdersTimer = null;
+    let adminUsersTimer = null;
+    let adminMechanicsTimer = null;
+    let adminVisibilityBound = false;
+
+    function getAdminToken() {
+      try {
+        return sessionStorage.getItem('pw_admin_token') || localStorage.getItem('pw_admin_token') || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function saveAdminToken(token, remember = false) {
+      if (!token) return;
+      try { sessionStorage.setItem('pw_admin_token', token); } catch (e) {}
+      try {
+        if (remember) localStorage.setItem('pw_admin_token', token);
+        else localStorage.removeItem('pw_admin_token');
+      } catch (e) {}
+    }
+
+    function clearAdminToken() {
+      try { sessionStorage.removeItem('pw_admin_token'); } catch (e) {}
+      try { localStorage.removeItem('pw_admin_token'); } catch (e) {}
+    }
+
+    function toggleAdminPassEye(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btn) {
+        btn.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+      }
+    }
+
+    (function installAdminFetchAuthInterceptor() {
+      if (typeof window === 'undefined' || typeof window.fetch !== 'function') return;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function(input, init) {
+        const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        const isApiCall = urlStr.includes('/api/') || urlStr.includes('api.php');
+        const token = getAdminToken();
+        let nextInit = init;
+        if (isApiCall && token) {
+          nextInit = Object.assign({}, init || {});
+          const mergedHeaders = new Headers(init && init.headers ? init.headers : undefined);
+          if (!mergedHeaders.has('X-Admin-Token')) mergedHeaders.set('X-Admin-Token', token);
+          nextInit.headers = mergedHeaders;
+        }
+        const res = await origFetch(input, nextInit);
+        if (isApiCall && res.status === 401 && !urlStr.includes('admin-login') && !urlStr.includes('admin-change-password')) {
+          if (typeof lockAdminPanel === 'function') {
+            lockAdminPanel(true);
+          }
+        }
+        return res;
+      };
     })();
 
     // ── Smart Server 403 Forbidden Guard & Adaptive Backoff ──
@@ -2711,17 +2839,23 @@
       }
     }
 
-    // ── Init ────────────────────────────────────────────────────────────────
-    document.addEventListener('DOMContentLoaded', () => {
-      updateKPIs();
-      renderRecentOrders();
-      renderOrdersList();
-      updateLiveTime();
-      setInterval(updateLiveTime, 1000);
+    function stopAdminLiveSync() {
+      adminLiveSyncStarted = false;
+      if (adminOrdersTimer) { clearInterval(adminOrdersTimer); adminOrdersTimer = null; }
+      if (adminUsersTimer) { clearInterval(adminUsersTimer); adminUsersTimer = null; }
+      if (adminMechanicsTimer) { clearInterval(adminMechanicsTimer); adminMechanicsTimer = null; }
+      if (sseInstance) {
+        try { sseInstance.close(); } catch (e) {}
+        sseInstance = null;
+      }
+      if (typeof stopSiren === 'function') {
+        try { stopSiren(); } catch (e) {}
+      }
+    }
 
-      // Render initial live customer pins & align van to active customer
-      orders.filter(o => o.status === 'pending' || o.status === 'active').forEach(dropCustomerPin);
-      syncVanPosition();
+    function startAdminLiveSync() {
+      if (adminLiveSyncStarted) return;
+      adminLiveSyncStarted = true;
 
       initNotificationPermissionPrompt();
       if ('serviceWorker' in navigator) {
@@ -2729,21 +2863,22 @@
         navigator.serviceWorker.register(swPath).catch(() => {});
       }
 
-      // Ensure customer app link points to active server environment
-      const custAppBtn = document.getElementById('header-open-cust-app');
-      if (custAppBtn) {
-        custAppBtn.href = `${SERVER}/`;
-      }
-
       connectSSE(); // 🔌 Connect to live relay server
       fetchOrders(); // 🔄 Initial fetch
-      setInterval(fetchOrders, 3000); // 🔄 Smart 3s sync + instant SSE push
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) fetchOrders();
-      });
+      adminOrdersTimer = setInterval(() => {
+        if (window.__pwAdminUnlocked) fetchOrders();
+      }, 3000);
+      if (!adminVisibilityBound) {
+        adminVisibilityBound = true;
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && window.__pwAdminUnlocked) fetchOrders();
+        });
+      }
 
       fetchUsers(); // 👥 Initial fetch registered users
-      setInterval(fetchUsers, 25000); // 👥 Sync registered users every 25 seconds
+      adminUsersTimer = setInterval(() => {
+        if (window.__pwAdminUnlocked) fetchUsers();
+      }, 25000);
 
       // Fetch live van & app online/offline status on load
       fetch(`${SERVER}/api/van-status`)
@@ -2760,30 +2895,241 @@
         })
         .catch(() => {});
 
-      // Fetch live mechanic contact banner settings
       loadAdminMechanicContact();
-
-      // Fetch live shop location settings
       loadAdminShopLocation();
-
-      // Fetch live rate settings
       loadAdminRates();
 
-      // Render mechanics team grid & fetch updates
       renderMechanicsGrid();
       fetchMechanics();
-      setInterval(fetchMechanics, 30000);
+      adminMechanicsTimer = setInterval(() => {
+        if (window.__pwAdminUnlocked) fetchMechanics();
+      }, 30000);
 
-      // 🔔 Initialize Notification Center (Bell Icon & Unread Counter)
       loadAdminNotifications();
 
-      // Restore previously open panel (persists across refresh & minimize)
       try {
         const savedPanel = localStorage.getItem('pw_admin_active_panel');
         if (savedPanel && document.getElementById(savedPanel)) {
           showPanel(savedPanel);
         }
-      } catch(e){}
+      } catch (e) {}
+    }
+
+    function unlockAdminPanel(token, remember = false) {
+      if (token) saveAdminToken(token, remember);
+      window.__pwAdminUnlocked = true;
+      const lockEl = document.getElementById('admin-lock-screen');
+      if (lockEl) {
+        lockEl.classList.add('hidden');
+        lockEl.style.display = 'none';
+      }
+      const errEl = document.getElementById('admin-login-error');
+      if (errEl) errEl.classList.add('hidden');
+      const pwdInp = document.getElementById('admin-login-password');
+      if (pwdInp) pwdInp.value = '';
+      startAdminLiveSync();
+    }
+
+    function lockAdminPanel(sessionExpired = false) {
+      clearAdminToken();
+      window.__pwAdminUnlocked = false;
+      stopAdminLiveSync();
+      closeSidebar();
+      closeChangeAdminPassModal();
+      const drawer = document.getElementById('admin-notif-drawer');
+      if (drawer) drawer.classList.add('hidden');
+      const lockEl = document.getElementById('admin-lock-screen');
+      if (lockEl) {
+        lockEl.classList.remove('hidden');
+        lockEl.style.display = 'flex';
+      }
+      const errEl = document.getElementById('admin-login-error');
+      if (errEl) {
+        if (sessionExpired === true) {
+          errEl.textContent = '🔒 सेशन समाप्त या लॉक हो गया। कृपया दोबारा पासवर्ड दर्ज करें।';
+          errEl.classList.remove('hidden');
+        } else {
+          errEl.classList.add('hidden');
+        }
+      }
+      setTimeout(() => document.getElementById('admin-login-password')?.focus(), 80);
+    }
+
+    async function submitAdminLogin(event) {
+      if (event) event.preventDefault();
+      const pwdInp = document.getElementById('admin-login-password');
+      const remember = Boolean(document.getElementById('admin-remember-device')?.checked);
+      const errEl = document.getElementById('admin-login-error');
+      const btn = document.getElementById('admin-login-submit-btn');
+      const password = pwdInp ? pwdInp.value : '';
+      if (!password) {
+        if (errEl) {
+          errEl.textContent = '⚠️ कृपया एडमिन पासवर्ड दर्ज करें!';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (errEl) errEl.classList.add('hidden');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> <span>जाँच हो रही है...</span>';
+      }
+
+      try {
+        const res = await fetch(`${SERVER}/api/admin-login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password, remember })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.authenticated && data.token) {
+          unlockAdminPanel(data.token, remember);
+          if (typeof showToast === 'function') showToast('🔓 एडमिन पैनल अनलॉक हो गया!');
+        } else {
+          if (errEl) {
+            errEl.textContent = data.error || '⚠️ गलत पासवर्ड! कृपया सही एडमिन पासवर्ड डालें।';
+            errEl.classList.remove('hidden');
+          }
+          if (pwdInp) { pwdInp.focus(); pwdInp.select(); }
+        }
+      } catch (e) {
+        if (errEl) {
+          errEl.textContent = '⚠️ सर्वर से संपर्क नहीं हो सका। कृपया इंटरनेट जांचकर दोबारा प्रयास करें।';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+    }
+
+    function openChangeAdminPassModal() {
+      closeSidebar();
+      const m = document.getElementById('admin-change-pass-modal');
+      if (m) {
+        m.classList.remove('hidden');
+        m.style.display = 'flex';
+      }
+      const errEl = document.getElementById('chg-pass-error');
+      if (errEl) errEl.classList.add('hidden');
+      ['chg-old-pass', 'chg-new-pass', 'chg-confirm-pass'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      setTimeout(() => document.getElementById('chg-old-pass')?.focus(), 80);
+    }
+
+    function closeChangeAdminPassModal() {
+      const m = document.getElementById('admin-change-pass-modal');
+      if (m) {
+        m.classList.add('hidden');
+        m.style.display = 'none';
+      }
+    }
+
+    async function submitAdminChangePassword(event) {
+      if (event) event.preventDefault();
+      const oldPass = document.getElementById('chg-old-pass')?.value || '';
+      const newPass = (document.getElementById('chg-new-pass')?.value || '').trim();
+      const confPass = (document.getElementById('chg-confirm-pass')?.value || '').trim();
+      const errEl = document.getElementById('chg-pass-error');
+      const btn = document.getElementById('chg-pass-submit-btn');
+
+      if (errEl) errEl.classList.add('hidden');
+      if (newPass.length < 4) {
+        if (errEl) {
+          errEl.textContent = '⚠️ नया पासवर्ड कम से कम 4 अक्षर या अंक का होना चाहिए।';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      if (newPass !== confPass) {
+        if (errEl) {
+          errEl.textContent = '⚠️ नया पासवर्ड और कन्फर्म पासवर्ड मेल नहीं खा रहे हैं।';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> <span>सेव हो रहा है...</span>';
+      }
+
+      try {
+        const res = await fetch(`${SERVER}/api/admin-change-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword: oldPass, newPassword: newPass })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.success && data.token) {
+          const hadRemember = Boolean(localStorage.getItem('pw_admin_token'));
+          saveAdminToken(data.token, hadRemember);
+          closeChangeAdminPassModal();
+          if (typeof showToast === 'function') showToast('✅ एडमिन पासवर्ड सफलतापूर्वक बदल दिया गया!');
+        } else {
+          if (errEl) {
+            errEl.textContent = data.error || '⚠️ पासवर्ड बदला नहीं जा सका।';
+            errEl.classList.remove('hidden');
+          }
+        }
+      } catch (e) {
+        if (errEl) {
+          errEl.textContent = '⚠️ सर्वर से कनेक्ट नहीं हो पाया।';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+    }
+
+    // ── Init ────────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', async () => {
+      updateKPIs();
+      renderRecentOrders();
+      renderOrdersList();
+      updateLiveTime();
+      setInterval(updateLiveTime, 1000);
+
+      // Render initial live customer pins & align van to active customer
+      orders.filter(o => o.status === 'pending' || o.status === 'active').forEach(dropCustomerPin);
+      syncVanPosition();
+
+      // Ensure customer app link points to active server environment
+      const custAppBtn = document.getElementById('header-open-cust-app');
+      if (custAppBtn) {
+        custAppBtn.href = `${SERVER}/`;
+      }
+
+      const savedToken = getAdminToken();
+      if (savedToken) {
+        try {
+          const res = await fetch(`${SERVER}/api/admin-verify?t=${Date.now()}`, { cache: 'no-store' });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data && data.authenticated) {
+            unlockAdminPanel(savedToken, Boolean(localStorage.getItem('pw_admin_token')));
+            return;
+          }
+        } catch (e) {}
+      }
+
+      clearAdminToken();
+      window.__pwAdminUnlocked = false;
+      const lockEl = document.getElementById('admin-lock-screen');
+      if (lockEl) {
+        lockEl.classList.remove('hidden');
+        lockEl.style.display = 'flex';
+      }
+      setTimeout(() => document.getElementById('admin-login-password')?.focus(), 100);
     });
 
     function updateLiveTime() {
@@ -5287,6 +5633,49 @@
     </div>
   </div>
 
+  <!-- ══ ADMIN CHANGE PASSWORD MODAL ══ -->
+  <div id="admin-change-pass-modal" class="hidden fixed inset-0 z-[2100] bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4" style="display:none;">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 text-white shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-base font-black">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <div>
+            <h3 class="font-black text-base text-white">एडमिन पासवर्ड बदलें</h3>
+            <p class="text-[11px] text-slate-400">नया पासवर्ड सर्वर पर सुरक्षित सेव होगा</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeChangeAdminPassModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitAdminChangePassword(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">वर्तमान (पुराना) पासवर्ड</label>
+          <input id="chg-old-pass" type="password" required placeholder="पुराना पासवर्ड"
+            class="w-full bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">नया पासवर्ड (कम से कम 4 अक्षर/अंक)</label>
+          <input id="chg-new-pass" type="password" required minlength="4" placeholder="नया पासवर्ड"
+            class="w-full bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">नया पासवर्ड दोबारा डालें</label>
+          <input id="chg-confirm-pass" type="password" required minlength="4" placeholder="कन्फर्म पासवर्ड"
+            class="w-full bg-slate-800 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none">
+        </div>
+        <div id="chg-pass-error" class="hidden bg-red-950/80 border border-red-500/50 text-red-200 text-xs font-bold px-3 py-2 rounded-xl"></div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeChangeAdminPassModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">रद्द करें</button>
+          <button id="chg-pass-submit-btn" type="submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition cursor-pointer">पासवर्ड सेव करें ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ══ APPLE IPHONE PWA INSTALL GUIDE MODAL (ADMIN) ══ -->
   <div id="admin-ios-install-modal" class="hidden fixed inset-0 z-[999] bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
     <div class="bg-slate-900 border-2 border-amber-500/40 rounded-3xl max-w-sm w-full p-5 text-white shadow-2xl space-y-4">
@@ -5387,7 +5776,7 @@
         const lastDismissed = parseInt(localStorage.getItem('pw_admin_ios_dismissed_at') || '0', 10);
         if (lastDismissed && (Date.now() - lastDismissed) < 3 * 24 * 60 * 60 * 1000) return;
       } catch (e) {}
-      setTimeout(() => { openAdminIosInstallGuide(); }, 2500);
+      setTimeout(() => { if (window.__pwAdminUnlocked) openAdminIosInstallGuide(); }, 2500);
     })();
   </script>
 </body>

@@ -8,8 +8,9 @@ RewriteBase /
 # Block direct access to data folder
 RewriteRule ^data/ - [F,L]
 
-# Route /api/track/:orderId to api.php
+# Route /api/track/:orderId and /api/admin-auth/* to api.php
 RewriteRule ^api/track/([^/]+)/?$ api.php?route=track/$1 [QSA,L]
+RewriteRule ^api/admin-auth/([^/]+)/?$ api.php?route=admin-auth/$1 [QSA,L]
 
 # Route all other /api/* to api.php
 RewriteRule ^api/([^/]+)/?$ api.php?route=$1 [QSA,L]

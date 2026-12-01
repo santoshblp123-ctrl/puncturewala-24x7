@@ -15,6 +15,7 @@ const http = require('http');
 const url  = require('url');
 const fs   = require('fs');
 const nodePath = require('path');
+const crypto = require('crypto');
 
 const CUSTOMER_PORT = 3000;
 const ADMIN_PORT = 3001;
@@ -221,6 +222,118 @@ const DEFAULT_RATES = {
   airRefill: 50
 };
 let ratesConfig = { ...DEFAULT_RATES };
+const INITIAL_ADMIN_SALT = 'c2032e07318cb806c74e95a2a0f063b2';
+const INITIAL_ADMIN_HASH = '359fb7ea55d9e76997d1a6131d4ce8b37fcf4b04eaa89a3e58f68949e018b0f1';
+let adminAuth = {
+  salt: '',
+  passwordHash: '',
+  tokenSecret: '',
+  passwordChangedAt: 0
+};
+
+function hashAdminPassword(password, salt) {
+  return crypto.pbkdf2Sync(String(password || ''), String(salt || ''), 100000, 32, 'sha256').toString('hex');
+}
+
+function ensureAdminAuthInitialized() {
+  let dirty = false;
+  if (!adminAuth || typeof adminAuth !== 'object') {
+    adminAuth = { salt: '', passwordHash: '', tokenSecret: '', passwordChangedAt: 0 };
+    dirty = true;
+  }
+  if (!adminAuth.salt || !adminAuth.passwordHash) {
+    if (process.env.ADMIN_PASSWORD) {
+      adminAuth.salt = crypto.randomBytes(16).toString('hex');
+      adminAuth.passwordHash = hashAdminPassword(process.env.ADMIN_PASSWORD, adminAuth.salt);
+    } else {
+      adminAuth.salt = INITIAL_ADMIN_SALT;
+      adminAuth.passwordHash = INITIAL_ADMIN_HASH;
+    }
+    adminAuth.passwordChangedAt = Date.now();
+    dirty = true;
+  }
+  if (!adminAuth.tokenSecret) {
+    adminAuth.tokenSecret = crypto.randomBytes(32).toString('hex');
+    dirty = true;
+  }
+  if (dirty) saveStateToDisk();
+}
+
+function verifyAdminPassword(password) {
+  ensureAdminAuthInitialized();
+  const candidateHex = hashAdminPassword(password, adminAuth.salt);
+  try {
+    const a = Buffer.from(candidateHex, 'hex');
+    const b = Buffer.from(String(adminAuth.passwordHash || ''), 'hex');
+    if (a.length === 0 || a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  } catch (e) {
+    return false;
+  }
+}
+
+function issueAdminToken(remember = false) {
+  ensureAdminAuthInitialized();
+  const now = Date.now();
+  const ttlMs = remember ? (30 * 24 * 60 * 60 * 1000) : (12 * 60 * 60 * 1000);
+  const payload = {
+    role: 'admin',
+    iat: now,
+    exp: now + ttlMs,
+    ver: Number(adminAuth.passwordChangedAt) || 0
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', adminAuth.tokenSecret).update(payloadB64).digest('base64url');
+  return { token: `${payloadB64}.${sig}`, expiresAt: payload.exp };
+}
+
+function extractAdminToken(req, parsed) {
+  const xTok = req.headers['x-admin-token'];
+  if (xTok && typeof xTok === 'string') return xTok.trim();
+  const auth = req.headers['authorization'];
+  if (auth && typeof auth === 'string' && /^Bearer\s+/i.test(auth)) {
+    return auth.replace(/^Bearer\s+/i, '').trim();
+  }
+  if (parsed && parsed.query && parsed.query.adminToken) {
+    return String(parsed.query.adminToken).trim();
+  }
+  return '';
+}
+
+function isValidAdminToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return false;
+  ensureAdminAuthInitialized();
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payloadB64, sig] = parts;
+  if (!payloadB64 || !sig) return false;
+  try {
+    const expectedSig = crypto.createHmac('sha256', adminAuth.tokenSecret).update(payloadB64).digest('base64url');
+    const a = Buffer.from(sig, 'utf8');
+    const b = Buffer.from(expectedSig, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    if (!payload || payload.role !== 'admin') return false;
+    if (!payload.exp || Date.now() > Number(payload.exp)) return false;
+    if (Number(payload.ver || 0) !== Number(adminAuth.passwordChangedAt || 0)) return false;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function requireAdminAuth(req, res, parsed) {
+  const token = extractAdminToken(req, parsed);
+  if (!isValidAdminToken(token)) {
+    json(res, {
+      success: false,
+      authRequired: true,
+      error: 'एडमिन पैनल पासवर्ड सत्यापन आवश्यक है (Unauthorized)'
+    }, 401);
+    return false;
+  }
+  return true;
+}
 
 function saveStateToDisk() {
   try {
@@ -235,6 +348,7 @@ function saveStateToDisk() {
     stateData.mechanicContact = mechanicContact;
     stateData.shopLocation = shopLocation;
     stateData.apkDownloads = apkDownloads;
+    stateData.adminAuth = adminAuth;
     fs.writeFileSync(STATE_FILE, JSON.stringify(stateData, null, 2), 'utf8');
   } catch(e) {}
 }
@@ -262,8 +376,12 @@ function loadStateFromDisk() {
       if (stateData.apkDownloads && typeof stateData.apkDownloads.count === 'number') {
         apkDownloads = { ...apkDownloads, ...stateData.apkDownloads };
       }
+      if (stateData.adminAuth && typeof stateData.adminAuth === 'object') {
+        adminAuth = { ...adminAuth, ...stateData.adminAuth };
+      }
     }
   } catch(e) {}
+  ensureAdminAuthInitialized();
 }
 loadStateFromDisk();
 
@@ -329,7 +447,7 @@ function genOrderId() {
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Token, X-Requested-With');
 }
 
 function json(res, data, status = 200) {
@@ -394,6 +512,51 @@ const server = http.createServer(async (req, res) => {
       if (out.length >= 30) break;
     }
     return out;
+  }
+
+  // ── GET /api/admin-verify (or /api/admin-auth/verify) ───────────────────
+  if ((path === '/api/admin-verify' || path === '/api/admin-auth/verify') && method === 'GET') {
+    ensureAdminAuthInitialized();
+    const ok = isValidAdminToken(extractAdminToken(req, parsed));
+    return json(res, { success: true, authenticated: ok, configured: true });
+  }
+
+  // ── POST /api/admin-login (or /api/admin-auth/login) ────────────────────
+  if ((path === '/api/admin-login' || path === '/api/admin-auth/login') && method === 'POST') {
+    const body = await readBody(req);
+    const password = String(body.password || '');
+    const remember = Boolean(body.remember);
+    if (!password) {
+      return json(res, { success: false, authenticated: false, error: '⚠️ कृपया एडमिन पासवर्ड दर्ज करें!' }, 400);
+    }
+    if (!verifyAdminPassword(password)) {
+      console.log('[ADMIN AUTH] Invalid password attempt');
+      return json(res, { success: false, authenticated: false, error: '⚠️ गलत पासवर्ड! कृपया सही एडमिन पासवर्ड दर्ज करें।' }, 401);
+    }
+    const { token, expiresAt } = issueAdminToken(remember);
+    console.log('[ADMIN AUTH] Admin unlocked successfully');
+    return json(res, { success: true, authenticated: true, token, expiresAt });
+  }
+
+  // ── POST /api/admin-change-password (or /api/admin-auth/change-password) ─
+  if ((path === '/api/admin-change-password' || path === '/api/admin-auth/change-password') && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
+    const body = await readBody(req);
+    const currentPassword = String(body.currentPassword || '');
+    const newPassword = String(body.newPassword || '').trim();
+    if (!verifyAdminPassword(currentPassword)) {
+      return json(res, { success: false, error: '⚠️ वर्तमान (पुराना) पासवर्ड गलत है!' }, 401);
+    }
+    if (newPassword.length < 4) {
+      return json(res, { success: false, error: '⚠️ नया पासवर्ड कम से कम 4 अक्षर/अंक का होना चाहिए!' }, 400);
+    }
+    adminAuth.salt = crypto.randomBytes(16).toString('hex');
+    adminAuth.passwordHash = hashAdminPassword(newPassword, adminAuth.salt);
+    adminAuth.passwordChangedAt = Date.now();
+    saveStateToDisk();
+    const { token, expiresAt } = issueAdminToken(true);
+    console.log('[ADMIN AUTH] Admin password changed successfully');
+    return json(res, { success: true, token, expiresAt, message: '✅ एडमिन पासवर्ड सफलतापूर्वक बदल दिया गया!' });
   }
 
   // ── POST /api/book ──────────────────────────────────────────────────────
@@ -515,6 +678,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/generate-otp  (Mechanic/Admin explicitly sends OTP to customer) ─
   if (path === '/api/generate-otp' && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     const body = await readBody(req);
     const orderId = String(body.orderId || body.id || '').trim();
     const forceNew = Boolean(body.forceNew);
@@ -551,6 +715,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/verify-otp  (Mechanic enters OTP from customer) ───────────
   if (path === '/api/verify-otp' && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     const body = await readBody(req);
     const orderId = String(body.orderId || '').trim();
     const otp = String(body.otp || '').trim();
@@ -620,6 +785,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/clear-orders  (Admin clears all orders) ──────────────────
   if (path === '/api/clear-orders' && (method === 'POST' || method === 'GET')) {
+    if (!requireAdminAuth(req, res, parsed)) return;
     orders = [];
     mechanicLocs = {};
     saveOrdersToDisk();
@@ -630,6 +796,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/delete-order  (Admin deletes single order permanently) ───
   if (path === '/api/delete-order' && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     const body = await readBody(req);
     const orderId = body.orderId || body.id;
     orders = orders.filter(o => o.id !== orderId);
@@ -828,6 +995,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── GET /api/users (Admin gets all logged-in users) ───────────────────────
   if (path === '/api/users' && method === 'GET') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     return json(res, {
       success: true,
       users,
@@ -839,6 +1007,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/delete-user (Admin removes a user) ──────────────────────────
   if (path === '/api/delete-user' && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     const body = await readBody(req);
     const userId = body.id || body.userId || body.uid;
     if (userId) {
@@ -856,6 +1025,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, { success: true, mechanics: mechanicsList });
     }
     if (method === 'POST') {
+      if (!requireAdminAuth(req, res, parsed)) return;
       const body = await readBody(req);
       if (body.id) {
         // Update existing mechanic
@@ -907,6 +1077,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/delete-mechanic (Admin removes a mechanic) ──────────────────
   if (path === '/api/delete-mechanic' && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     const body = await readBody(req);
     const mechId = body.id || body.mechanicId;
     if (mechId) {
@@ -965,6 +1136,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/mechanic-location  (Admin sends mechanic GPS) ────────────
   if (path === '/api/mechanic-location' && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     const body = await readBody(req);
     const { orderId, lat, lng } = body;
     if (!orderId) return json(res, { error: 'orderId required' }, 400);
@@ -992,6 +1164,7 @@ const server = http.createServer(async (req, res) => {
 
   // ── POST /api/mechanic-started  (Admin explicitly signals on-the-way) ──
   if (path === '/api/mechanic-started' && method === 'POST') {
+    if (!requireAdminAuth(req, res, parsed)) return;
     const body = await readBody(req);
     const { orderId } = body;
     const clients = customerClients[orderId] || [];
@@ -1107,6 +1280,9 @@ const server = http.createServer(async (req, res) => {
   // ── POST /api/order-status ──────────────────────────────────────────────
   if (path === '/api/order-status' && method === 'POST') {
     const body  = await readBody(req);
+    if (String(body.status || '').trim() !== 'cancelled') {
+      if (!requireAdminAuth(req, res, parsed)) return;
+    }
     let order = orders.find(o => o.id === body.id);
     if (!order) {
       order = {
@@ -1336,6 +1512,7 @@ const server = http.createServer(async (req, res) => {
   if (path === '/api/mechanic-contact') {
     if (method === 'GET') return json(res, mechanicContact);
     if (method === 'POST') {
+      if (!requireAdminAuth(req, res, parsed)) return;
       const body = await readBody(req);
       mechanicContact = { ...mechanicContact, ...body };
       saveStateToDisk();
@@ -1349,6 +1526,7 @@ const server = http.createServer(async (req, res) => {
   if (path === '/api/van-status') {
     if (method === 'GET')  return json(res, { appOnline: true, offlineReason: '', ...vanStatus });
     if (method === 'POST') {
+      if (!requireAdminAuth(req, res, parsed)) return;
       const body = await readBody(req);
       vanStatus  = { ...vanStatus, ...body };
       if (typeof body.appOnline === 'boolean') vanStatus.appOnline = body.appOnline;
@@ -1364,6 +1542,7 @@ const server = http.createServer(async (req, res) => {
   if (path === '/api/shop-location') {
     if (method === 'GET') return json(res, shopLocation);
     if (method === 'POST') {
+      if (!requireAdminAuth(req, res, parsed)) return;
       const body = await readBody(req);
       shopLocation = { ...shopLocation, ...body };
       saveStateToDisk();
@@ -1377,6 +1556,7 @@ const server = http.createServer(async (req, res) => {
   if (path === '/api/rates') {
     if (method === 'GET') return json(res, ratesConfig);
     if (method === 'POST') {
+      if (!requireAdminAuth(req, res, parsed)) return;
       const body = await readBody(req);
       const updated = { ...ratesConfig };
       Object.keys(DEFAULT_RATES).forEach(k => {
