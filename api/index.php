@@ -1183,7 +1183,7 @@ if ($route === 'user-login' && $method === 'POST') {
                 'success' => false,
                 'duplicate' => true,
                 'conflictField' => 'phone',
-                'error' => 'यह मोबाइल नंबर पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+                'error' => 'This mobile number is already registered with another account.'
             ], 409);
         }
         if ($email !== '' && findUserIndexByIdentity($users, $email, '', '', '', $targetId) !== -1) {
@@ -1191,7 +1191,7 @@ if ($route === 'user-login' && $method === 'POST') {
                 'success' => false,
                 'duplicate' => true,
                 'conflictField' => 'email',
-                'error' => 'यह ईमेल पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+                'error' => 'This email is already registered with another account.'
             ], 409);
         }
         if ($incomingName !== '' && $incomingName !== 'ग्राहक') {

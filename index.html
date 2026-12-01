@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -207,7 +207,7 @@
             <p id="browser-dl-popup-title" class="text-xs font-black text-white tracking-tight truncate">Download App</p>
             <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0">APK</span>
           </div>
-          <p id="browser-dl-popup-sub" class="text-[10px] text-amber-300 font-semibold truncate">तेज़ बुकिंग व लाइव अलर्ट के लिए ऐप डाउनलोड करें</p>
+          <p id="browser-dl-popup-sub" class="text-[10px] text-amber-300 font-semibold truncate">Install Android app for faster roadside help</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -240,8 +240,8 @@
       <!-- Top Language Toggle on Login Screen -->
       <div class="absolute top-4 right-4 z-20">
         <div class="inline-flex rounded-full border border-slate-700 bg-slate-800/80 backdrop-blur-md p-1 text-[10px] font-bold shadow-lg">
-          <button onclick="setAppLanguage('hi')" id="login-lang-btn-hi" class="px-2.5 py-1 rounded-full transition bg-amber-500 text-slate-950 font-black">हिन्दी</button>
-          <button onclick="setAppLanguage('en')" id="login-lang-btn-en" class="px-2.5 py-1 rounded-full transition text-slate-300 hover:text-white">EN</button>
+          <button onclick="setAppLanguage('hi')" id="login-lang-btn-hi" class="px-2.5 py-1 rounded-full transition text-slate-300 hover:text-white">हिन्दी</button>
+          <button onclick="setAppLanguage('en')" id="login-lang-btn-en" class="px-2.5 py-1 rounded-full transition bg-amber-500 text-slate-950 font-black">EN</button>
         </div>
       </div>
 
@@ -292,7 +292,7 @@
           <!-- 📲 Phone / Quick Mobile Login Button -->
           <button type="button" onclick="openQuickPhoneLoginModal()" class="w-full bg-slate-800/90 hover:bg-slate-750 border border-slate-700/80 text-amber-400 font-bold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2.5 transition shadow-md hover:border-amber-500/50">
             <i class="fa-solid fa-mobile-screen-button text-amber-400"></i>
-            <span>मोबाइल नंबर से लॉगिन करें</span>
+            <span data-i18n="login_phone_btn">Login with Mobile Number</span>
           </button>
         </div>
       </div>
@@ -416,8 +416,8 @@
             <span data-i18n="menu_language">भाषा (Language)</span>
           </div>
           <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-[10px] font-bold shadow-xs">
-            <button onclick="setAppLanguage('hi')" id="lang-btn-hi" class="px-2.5 py-1 rounded-md transition bg-amber-500 text-slate-950 font-black">हिन्दी</button>
-            <button onclick="setAppLanguage('en')" id="lang-btn-en" class="px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900">English</button>
+            <button onclick="setAppLanguage('hi')" id="lang-btn-hi" class="px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900">हिन्दी</button>
+            <button onclick="setAppLanguage('en')" id="lang-btn-en" class="px-2.5 py-1 rounded-md transition bg-amber-500 text-slate-950 font-black">English</button>
           </div>
         </div>
 
@@ -1378,16 +1378,16 @@
           <i class="fa-solid fa-mobile-screen-button"></i>
         </div>
         <div>
-          <h3 class="text-base font-bold text-white">मोबाइल नंबर से लॉगिन</h3>
-          <p class="text-xs text-slate-400 mt-1">अपना नाम और 10-अंकों का नंबर दर्ज करें</p>
+          <h3 data-i18n="phone_modal_title" class="text-base font-bold text-white">Login with Mobile Number</h3>
+          <p data-i18n="phone_modal_sub" class="text-xs text-slate-400 mt-1">Enter your name and 10-digit mobile number</p>
         </div>
         <div class="space-y-3 text-left">
           <div>
-            <label class="text-[11px] font-semibold text-slate-400 block mb-1">आपका नाम</label>
-            <input type="text" id="quick-cust-name" placeholder="उदा. राहुल शर्मा" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            <label data-i18n="phone_modal_name_lbl" class="text-[11px] font-semibold text-slate-400 block mb-1">Your Name</label>
+            <input type="text" id="quick-cust-name" data-i18n-ph="phone_modal_name_ph" placeholder="e.g. Rahul Sharma" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
           </div>
           <div>
-            <label class="text-[11px] font-semibold text-slate-400 block mb-1">10-अंकों का मोबाइल नंबर</label>
+            <label data-i18n="phone_modal_num_lbl" class="text-[11px] font-semibold text-slate-400 block mb-1">10-Digit Mobile Number</label>
             <div class="relative">
               <span class="absolute left-3.5 top-2.5 text-sm text-slate-400 font-semibold">+91</span>
               <input type="tel" id="quick-cust-phone" maxlength="14" oninput="handleQuickPhoneInput(this)" placeholder="9876543210" class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-12 pr-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 font-mono">
@@ -1399,8 +1399,8 @@
           </div>
         </div>
         <div class="flex gap-2.5 pt-2">
-          <button type="button" onclick="closeQuickPhoneLoginModal()" class="flex-1 bg-slate-800 text-slate-300 font-bold py-2.5 rounded-xl text-xs hover:bg-slate-700 transition">रद्द करें</button>
-          <button id="quick-phone-submit-btn" type="button" onclick="submitQuickPhoneLogin()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition">लॉगिन करें ➔</button>
+          <button type="button" onclick="closeQuickPhoneLoginModal()" data-i18n="phone_modal_cancel" class="flex-1 bg-slate-800 text-slate-300 font-bold py-2.5 rounded-xl text-xs hover:bg-slate-700 transition">Cancel</button>
+          <button id="quick-phone-submit-btn" type="button" onclick="submitQuickPhoneLogin()" data-i18n="phone_modal_submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition">Login ➔</button>
         </div>
       </div>
     </div>
@@ -2053,7 +2053,14 @@
         login_feat_3: 'पारदर्शी रेट',
         login_google_btn: 'Google से साइन इन करें',
         login_phone_btn: 'मोबाइल नंबर से लॉगिन करें',
-        login_terms: 'साइन इन करके आप हमारी सेवा शर्तें और गोपनीयता नीति से सहमत हैं'
+        login_terms: 'साइन इन करके आप हमारी सेवा शर्तें और गोपनीयता नीति से सहमत हैं',
+        phone_modal_title: 'मोबाइल नंबर से लॉगिन',
+        phone_modal_sub: 'अपना नाम और 10-अंकों का नंबर दर्ज करें',
+        phone_modal_name_lbl: 'आपका नाम',
+        phone_modal_name_ph: 'उदा. राहुल शर्मा',
+        phone_modal_num_lbl: '10-अंकों का मोबाइल नंबर',
+        phone_modal_cancel: 'रद्द करें',
+        phone_modal_submit: 'लॉगिन करें ➔'
       },
       en: {
         // Brand & Header
@@ -2225,11 +2232,26 @@
         login_feat_3: 'Transparent Rates',
         login_google_btn: 'Sign in with Google',
         login_phone_btn: 'Login with Mobile Number',
-        login_terms: 'By signing in, you agree to our Terms of Service and Privacy Policy'
+        login_terms: 'By signing in, you agree to our Terms of Service and Privacy Policy',
+        phone_modal_title: 'Login with Mobile Number',
+        phone_modal_sub: 'Enter your name and 10-digit mobile number',
+        phone_modal_name_lbl: 'Your Name',
+        phone_modal_name_ph: 'e.g. Rahul Sharma',
+        phone_modal_num_lbl: '10-Digit Mobile Number',
+        phone_modal_cancel: 'Cancel',
+        phone_modal_submit: 'Login ➔'
       }
     };
 
-    let currentLang = localStorage.getItem('pw_lang') || 'hi';
+    let currentLang = (function() {
+      try {
+        if (localStorage.getItem('pw_lang_manual') === '1') {
+          const saved = localStorage.getItem('pw_lang');
+          if (saved === 'hi' || saved === 'en') return saved;
+        }
+      } catch (e) {}
+      return 'en';
+    })();
 
     function t(key, fallback = '') {
       if (I18N[currentLang] && I18N[currentLang][key]) {
@@ -2268,8 +2290,16 @@
     }
 
     function setAppLanguage(lang, silent = false) {
-      currentLang = (lang === 'en') ? 'en' : 'hi';
-      localStorage.setItem('pw_lang', currentLang);
+      currentLang = (lang === 'hi') ? 'hi' : 'en';
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.lang = currentLang;
+      }
+      if (!silent) {
+        try {
+          localStorage.setItem('pw_lang', currentLang);
+          localStorage.setItem('pw_lang_manual', '1');
+        } catch (e) {}
+      }
 
       // Update menu pill buttons
       const btnHi = document.getElementById('lang-btn-hi');
@@ -2410,10 +2440,10 @@
     function showWelcomeBackUI(user, serverResp = null, opts = {}) {
       if (!user) return;
       try { sessionStorage.setItem('pw_session_welcomed', '1'); } catch (e) {}
-      const displayName = user.name || 'ग्राहक';
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
+      const displayName = user.name || (isEn ? 'Customer' : 'ग्राहक');
       const firstName = displayName.split(' ')[0] || displayName;
       const visits = Number((serverResp && serverResp.user && serverResp.user.loginCount) || user.loginCount || 2);
-      const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
 
       const greeting = document.getElementById('header-user-greeting');
       if (greeting) {
@@ -2427,8 +2457,8 @@
       if (banner && titleEl && subEl) {
         titleEl.textContent = `Welcome back, ${displayName}! 👋`;
         subEl.textContent = isEn
-          ? `Already registered account • Login #${visits} (No duplicate created)`
-          : `आपका खाता पहले से पंजीकृत है • लॉगिन #${visits} (डुप्लीकेट खाता नहीं बना)`;
+          ? `Signed in to your saved account • Visit #${visits}`
+          : `आपके पुराने खाते में सुरक्षित लॉगिन • विज़िट #${visits}`;
         banner.classList.remove('hidden');
         clearTimeout(welcomeBannerTimer);
         welcomeBannerTimer = setTimeout(() => {
@@ -2437,16 +2467,16 @@
       }
 
       const toastMsg = isEn
-        ? `👋 Welcome back, ${displayName}! Signed in to your existing account`
-        : `👋 Welcome back, ${displayName}! पहले से बने खाते में दोबारा लॉगिन हो गया`;
+        ? `👋 Welcome back, ${displayName}! Signed in to your saved account`
+        : `👋 Welcome back, ${displayName}! आपके पुराने खाते में लॉगिन हो गया`;
       showToast(toastMsg, 'welcome', 4800);
 
       if (opts.explicit && typeof addCustNotification === 'function') {
         addCustNotification({
           title: `👋 Welcome back, ${displayName}!`,
           body: isEn
-            ? 'Your existing account was restored safely. Duplicate account creation was prevented.'
-            : 'आपका पुराना खाता सुरक्षित रूप से खुल गया है। डुप्लीकेट अकाउंट नहीं बन सकता।',
+            ? 'Signed in to your saved account safely.'
+            : 'आपका पुराना खाता सुरक्षित रूप से खुल गया है।',
           type: 'info'
         });
       }
@@ -2459,12 +2489,14 @@
       isHandlingGoogleAuth = true;
 
       try {
+        const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
+        const fallbackName = isEn ? 'Customer' : 'ग्राहक';
         const baseUser = {
-          name:     u.displayName || (u.email ? u.email.split('@')[0] : 'ग्राहक'),
+          name:     u.displayName || (u.email ? u.email.split('@')[0] : fallbackName),
           email:    (u.email || '').trim().toLowerCase(),
           phone:    u.phoneNumber || '',
           picture:  u.photoURL || null,
-          initials: (u.displayName || u.email || 'ग्राहक').slice(0, 2).toUpperCase(),
+          initials: (u.displayName || u.email || fallbackName).slice(0, 2).toUpperCase(),
           color:    '#4285f4',
           provider: 'google',
           uid:      u.uid
@@ -2485,7 +2517,7 @@
           if (wasReturning) {
             showWelcomeBackUI(finalUser, resp, { explicit: true });
           } else {
-            showToast(`✅ Google से नया खाता बन गया! स्वागत है: ${finalUser.name}`, 'success', 3500);
+            showToast(isEn ? `✅ Signed in with Google! Welcome, ${finalUser.name}` : `✅ Google से नया खाता बन गया! स्वागत है: ${finalUser.name}`, 'success', 3500);
           }
         } else if (wasReturning && !sessionStorage.getItem('pw_session_welcomed')) {
           showWelcomeBackUI(finalUser, resp, { explicit: false });
@@ -2704,6 +2736,7 @@
 
     function handleQuickPhoneInput(inputEl) {
       if (!inputEl) return;
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
       const digits = normalizeClientPhoneDigits(inputEl.value);
       if (inputEl.value !== digits) {
         inputEl.value = digits;
@@ -2716,19 +2749,21 @@
       clearTimeout(quickPhoneCheckTimer);
       if (digits.length < 10) {
         if (noticeEl) noticeEl.classList.add('hidden');
-        if (submitBtn) submitBtn.textContent = 'लॉगिन करें ➔';
+        if (submitBtn) submitBtn.textContent = isEn ? 'Login Now ➔' : 'लॉगिन करें ➔';
         return;
       }
 
       const showExistingHint = (userObj) => {
         if (!userObj || !noticeEl || !textEl) return;
-        const uname = userObj.name || 'ग्राहक';
-        textEl.textContent = `👋 यह नंबर "${uname}" के नाम से पहले से रजिस्टर्ड है — नया/डुप्लीकेट अकाउंट नहीं बनेगा, लॉगिन करने पर Welcome back मिलेगा!`;
+        const uname = userObj.name || (isEn ? 'Customer' : 'ग्राहक');
+        textEl.textContent = isEn
+          ? `👋 This number is already registered as "${uname}" — signing in will restore your saved account!`
+          : `👋 यह नंबर "${uname}" के नाम से पहले से रजिस्टर्ड है — लॉगिन करने पर आपका पुराना खाता खुल जाएगा!`;
         noticeEl.classList.remove('hidden');
-        if (nameInp && !nameInp.value.trim() && uname !== 'ग्राहक') {
+        if (nameInp && !nameInp.value.trim() && uname !== 'ग्राहक' && uname !== 'Customer') {
           nameInp.value = uname;
         }
-        if (submitBtn) submitBtn.textContent = 'Welcome Back • लॉगिन ➔';
+        if (submitBtn) submitBtn.textContent = isEn ? 'Welcome Back • Login ➔' : 'Welcome Back • लॉगिन ➔';
       };
 
       const offlineMatch = findKnownLocalAccount({ phoneDigits: digits });
@@ -2743,34 +2778,35 @@
             showExistingHint(data.user);
           } else if (!offlineMatch) {
             if (noticeEl) noticeEl.classList.add('hidden');
-            if (submitBtn) submitBtn.textContent = 'लॉगिन करें ➔';
+            if (submitBtn) submitBtn.textContent = isEn ? 'Login Now ➔' : 'लॉगिन करें ➔';
           }
         } catch (e) {}
       }, 180);
     }
 
     async function submitQuickPhoneLogin() {
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
       const typedName = (document.getElementById('quick-cust-name')?.value || '').trim();
       const rawPhone = (document.getElementById('quick-cust-phone')?.value || '').trim();
       const digits = normalizeClientPhoneDigits(rawPhone);
       if (digits.length !== 10) {
-        showToast('⚠️ कृपया सही 10-अंकों का मोबाइल नंबर दर्ज करें', 'error');
+        showToast(isEn ? '⚠️ Please enter a valid 10-digit mobile number' : '⚠️ कृपया सही 10-अंकों का मोबाइल नंबर दर्ज करें', 'error');
         return;
       }
 
       const submitBtn = document.getElementById('quick-phone-submit-btn');
-      const prevBtnText = submitBtn ? submitBtn.textContent : 'लॉगिन करें ➔';
+      const prevBtnText = submitBtn ? submitBtn.textContent : (isEn ? 'Login Now ➔' : 'लॉगिन करें ➔');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'जांच हो रही है...';
+        submitBtn.textContent = isEn ? 'Checking...' : 'जांच हो रही है...';
       }
 
       const baseUser = {
-        name:     typedName || 'ग्राहक',
+        name:     typedName || (isEn ? 'Customer' : 'ग्राहक'),
         email:    '',
         phone:    `+91 ${digits}`,
         picture:  null,
-        initials: (typedName || 'ग्राहक').slice(0, 2).toUpperCase(),
+        initials: (typedName || (isEn ? 'CU' : 'ग्राहक')).slice(0, 2).toUpperCase(),
         color:    '#f59e0b',
         provider: 'phone',
         uid:      `phone_${digits}`
@@ -2792,7 +2828,7 @@
         if (wasReturning) {
           showWelcomeBackUI(finalUser, resp, { explicit: true });
         } else {
-          showToast(`✅ नया अकाउंट बन गया! स्वागत है: ${finalUser.name}`, 'success', 3500);
+          showToast(isEn ? `✅ Account created! Welcome, ${finalUser.name}` : `✅ नया अकाउंट बन गया! स्वागत है: ${finalUser.name}`, 'success', 3500);
         }
       } finally {
         if (submitBtn) {
@@ -3256,9 +3292,10 @@
         return;
       }
 
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
       const phoneDigits = rawPhone ? normalizeClientPhoneDigits(rawPhone) : '';
       if (rawPhone && phoneDigits.length !== 10) {
-        showToast('⚠️ कृपया सही 10-अंकों का मोबाइल नंबर दर्ज करें', 'error');
+        showToast(isEn ? '⚠️ Please enter a valid 10-digit mobile number' : '⚠️ कृपया सही 10-अंकों का मोबाइल नंबर दर्ज करें', 'error');
         return;
       }
       const canonPhone = phoneDigits.length === 10 ? `+91 ${phoneDigits}` : '';
@@ -3274,7 +3311,7 @@
       if (user.id || user.uid || user.email || phoneDigits.length === 10) {
         const resp = await syncUserLoginToServer(candidateUser, 'profile-update');
         if (resp && resp.duplicate && resp.success === false) {
-          showToast(`⚠️ ${resp.error || 'यह मोबाइल नंबर पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'}`, 'error', 4800);
+          showToast(`⚠️ ${resp.error || (isEn ? 'This mobile number is already linked to another account.' : 'यह मोबाइल नंबर पहले से किसी अन्य खाते में पंजीकृत है।')}`, 'error', 4800);
           return;
         }
         if (resp && resp.success && resp.user) {
@@ -6269,8 +6306,10 @@
         if (typeof isAppOnline !== 'undefined' && isAppOnline === false) return;
         const el = document.getElementById('browser-download-app-popup');
         const subEl = document.getElementById('browser-dl-popup-sub');
-        if (subEl && typeof currentLang !== 'undefined' && currentLang === 'en') {
-          subEl.innerText = 'Install Android app for faster roadside help';
+        if (subEl) {
+          subEl.innerText = (typeof currentLang !== 'undefined' && currentLang === 'hi')
+            ? 'तेज़ बुकिंग व लाइव अलर्ट के लिए ऐप डाउनलोड करें'
+            : 'Install Android app for faster roadside help';
         }
         if (el) el.classList.remove('hidden');
       };
@@ -6501,12 +6540,13 @@
       } catch (e) {}
       updateCustNotifBadge();
       renderCustNotifList();
-      showToast('🗑️ सूचनाएं साफ़ की गईं');
+      showToast((typeof currentLang === 'undefined' || currentLang !== 'hi') ? '🗑️ Notifications cleared' : '🗑️ सूचनाएं साफ़ की गईं');
     }
 
     function renderCustNotifList() {
       const listEl = document.getElementById('cust-notif-list');
       if (!listEl) return;
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
 
       if (custNotifications.length === 0) {
         listEl.innerHTML = `
@@ -6514,8 +6554,8 @@
             <div class="w-10 h-10 bg-slate-100 text-slate-400 rounded-xl flex items-center justify-center text-lg mx-auto">
               <i class="fa-solid fa-bell-slash"></i>
             </div>
-            <p class="text-xs font-bold text-slate-700">अभी कोई सूचना नहीं है</p>
-            <p class="text-[10px] text-slate-400">बुकिंग का स्टेटस यहाँ दिखाई देगा</p>
+            <p class="text-xs font-bold text-slate-700">${isEn ? 'No notifications yet' : 'अभी कोई सूचना नहीं है'}</p>
+            <p class="text-[10px] text-slate-400">${isEn ? 'Booking status updates will appear here' : 'बुकिंग का स्टेटस यहाँ दिखाई देगा'}</p>
           </div>
         `;
         return;
@@ -6536,9 +6576,9 @@
         }
 
         const diffSec = Math.floor((Date.now() - (n.timestamp || Date.now())) / 1000);
-        let timeStr = 'अभी';
-        if (diffSec >= 60 && diffSec < 3600) timeStr = `${Math.floor(diffSec / 60)} मि. पहले`;
-        else if (diffSec >= 3600) timeStr = `${Math.floor(diffSec / 3600)} घं. पहले`;
+        let timeStr = isEn ? 'Just now' : 'अभी';
+        if (diffSec >= 60 && diffSec < 3600) timeStr = `${Math.floor(diffSec / 60)}${isEn ? 'm ago' : ' मि. पहले'}`;
+        else if (diffSec >= 3600) timeStr = `${Math.floor(diffSec / 3600)}${isEn ? 'h ago' : ' घं. पहले'}`;
 
         return `
           <div onclick="handleCustNotificationClick('${n.id}')"
@@ -6564,7 +6604,7 @@
               </p>
             </div>
             ${!n.read ? `
-              <div class="w-2 h-2 rounded-full bg-amber-500 shadow-sm shrink-0 self-center animate-pulse" title="अपठित"></div>
+              <div class="w-2 h-2 rounded-full bg-amber-500 shadow-sm shrink-0 self-center animate-pulse" title="${isEn ? 'Unread' : 'अपठित'}"></div>
             ` : ''}
           </div>
         `;

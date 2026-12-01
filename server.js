@@ -875,7 +875,7 @@ const server = http.createServer(async (req, res) => {
             success: false,
             duplicate: true,
             conflictField: 'phone',
-            error: 'यह मोबाइल नंबर पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+            error: 'This mobile number is already registered with another account.'
           }, 409);
         }
       }
@@ -886,7 +886,7 @@ const server = http.createServer(async (req, res) => {
             success: false,
             duplicate: true,
             conflictField: 'email',
-            error: 'यह ईमेल पहले से किसी अन्य खाते में पंजीकृत है — डुप्लीकेट अकाउंट नहीं बन सकता!'
+            error: 'This email is already registered with another account.'
           }, 409);
         }
       }
