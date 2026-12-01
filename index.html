@@ -306,19 +306,23 @@
     </div>
 
     <!-- Top Status Bar -->
-    <header class="bg-slate-900 text-white px-5 pt-4 pb-3 flex justify-between items-center z-30 shadow-md">
-      <div class="flex items-center gap-2">
-        <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center font-black text-slate-900 text-lg shadow-md">
+    <header class="bg-slate-900 text-white px-3.5 pt-3.5 pb-2.5 flex justify-between items-center gap-2 z-30 shadow-md">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="slide-menu-open-btn" type="button" onclick="openSlideMenu()" aria-label="Open Slide Menu"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center text-base transition active:scale-95 shrink-0 cursor-pointer shadow-xs">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center font-black text-slate-900 text-sm shadow-md shrink-0">
           <i class="fa-solid fa-screwdriver-wrench"></i>
         </div>
-        <div>
-          <h1 class="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-            <span data-i18n="brand_title">पंचर-वाला</span> <span data-i18n="brand_van_badge" class="text-xs bg-amber-500/20 text-amber-400 font-semibold px-2 py-0.5 rounded-full border border-amber-500/30">वैन 24x7</span>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white flex items-center gap-1.5 truncate">
+            <span data-i18n="brand_title" class="truncate">पंचर-वाला</span> <span data-i18n="brand_van_badge" class="text-[10px] sm:text-xs bg-amber-500/20 text-amber-400 font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border border-amber-500/30 shrink-0">वैन 24x7</span>
           </h1>
-          <p id="header-user-greeting" data-i18n="header_subtitle" class="text-[11px] text-slate-400 font-medium">ऑन-डिमांड ऑन-रोड सहायता</p>
+          <p id="header-user-greeting" data-i18n="header_subtitle" class="text-[10.5px] sm:text-[11px] text-slate-400 font-medium truncate">ऑन-डिमांड ऑन-रोड सहायता</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- 🔔 Customer Notification Bell Button with Badge Counter -->
         <div class="relative">
           <button id="cust-notif-bell-btn" type="button" onclick="toggleCustNotifDrawer()" title="सूचनाएं (Notifications)"
@@ -371,12 +375,113 @@
           </button>
         </div>
         <!-- Live Van Status (Read-only for customer, controlled by Admin) -->
-        <div id="header-status-badge" class="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 select-none pointer-events-none cursor-default">
-          <span id="header-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-          <span id="header-status-text" class="text-[11px] text-slate-200 font-semibold">फ्री / उपलब्ध</span>
+        <div id="header-status-badge" class="text-xs bg-slate-800 border border-slate-700 px-2 py-1.5 rounded-lg flex items-center gap-1.5 select-none pointer-events-none cursor-default">
+          <span id="header-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+          <span id="header-status-text" class="text-[10.5px] sm:text-[11px] text-slate-200 font-semibold">फ्री / उपलब्ध</span>
         </div>
       </div>
     </header>
+
+    <!-- 📱 Left Slide-Out Navigation Drawer & Backdrop -->
+    <div id="slide-menu-overlay" onclick="closeSlideMenu()" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-xs z-[45] transition-opacity duration-300 opacity-0"></div>
+    <aside id="slide-menu-drawer" aria-hidden="true" class="absolute top-0 left-0 h-full w-72 max-w-[82%] bg-slate-900 text-white z-[48] shadow-2xl border-r border-slate-800 flex flex-col transform -translate-x-full transition-transform duration-300 ease-out pointer-events-none">
+      <!-- Drawer Header / Profile -->
+      <div class="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 px-4 pt-5 pb-4 border-b border-slate-800 space-y-3.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-sm shadow-md shrink-0">
+              <i class="fa-solid fa-screwdriver-wrench"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="font-black text-sm text-white leading-tight truncate">PunctureWala <span class="text-amber-400">24x7</span></p>
+              <p data-i18n="header_subtitle" class="text-[10px] text-slate-400 truncate">On-Demand Roadside Help</p>
+            </div>
+          </div>
+          <button id="slide-menu-close-btn" type="button" onclick="closeSlideMenu()" aria-label="Close Menu"
+            class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-3 flex items-center gap-3">
+          <div id="slide-avatar" class="w-10 h-10 rounded-full bg-amber-500 text-slate-950 text-sm font-black flex items-center justify-center shrink-0 border-2 border-amber-400/50">PW</div>
+          <div class="min-w-0 flex-1">
+            <p id="slide-user-name" class="font-bold text-xs text-white truncate">Customer</p>
+            <p id="slide-user-contact" class="text-[11px] text-slate-400 truncate mt-0.5">Signed in</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-1 no-scrollbar text-xs">
+        <button type="button" onclick="closeSlideMenu(); navigateTo('screen-home')" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center gap-3 transition cursor-pointer">
+          <i class="fa-solid fa-map-location-dot w-4 text-amber-400"></i>
+          <span data-i18n="slide_nav_home">Book Mechanic / Map</span>
+        </button>
+        <button type="button" onclick="closeSlideMenu(); navigateTo('screen-store')" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center gap-3 transition cursor-pointer">
+          <i class="fa-solid fa-truck-ramp-box w-4 text-sky-400"></i>
+          <span data-i18n="slide_nav_store">Tyre Store (New &amp; Old)</span>
+        </button>
+        <button type="button" onclick="closeSlideMenu(); openBookingHistoryModal()" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center gap-3 transition cursor-pointer">
+          <i class="fa-solid fa-clock-rotate-left w-4 text-purple-400"></i>
+          <span data-i18n="menu_history">Booking History</span>
+        </button>
+        <button type="button" onclick="closeSlideMenu(); navigateTo('screen-rates')" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center gap-3 transition cursor-pointer">
+          <i class="fa-solid fa-receipt w-4 text-emerald-400"></i>
+          <span data-i18n="slide_nav_rates">Rate Card &amp; Charges</span>
+        </button>
+        <button type="button" onclick="closeSlideMenu(); openEditProfileModal()" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center gap-3 transition cursor-pointer">
+          <i class="fa-solid fa-user-pen w-4 text-slate-300"></i>
+          <span data-i18n="menu_profile">Edit Profile</span>
+        </button>
+        <button type="button" onclick="closeSlideMenu(); openNotificationSettingsModal()" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center gap-3 transition cursor-pointer">
+          <i class="fa-solid fa-bell w-4 text-amber-300"></i>
+          <span data-i18n="menu_notifications">Notification Settings</span>
+        </button>
+        <button type="button" onclick="closeSlideMenu(); openHelpModal()" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-slate-200 hover:bg-slate-800 hover:text-emerald-400 flex items-center gap-3 transition cursor-pointer">
+          <i class="fa-solid fa-phone-volume w-4 text-emerald-400"></i>
+          <span data-i18n="slide_nav_helpline">24×7 Helpline Support</span>
+        </button>
+
+        <div class="border-t border-slate-800 my-2.5"></div>
+
+        <!-- Language Switcher inside Slide Menu -->
+        <div class="px-3 py-2 bg-slate-800/60 border border-slate-800 rounded-xl flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-slate-300 font-bold">
+            <i class="fa-solid fa-globe text-amber-400 w-4"></i>
+            <span data-i18n="menu_language">Language</span>
+          </div>
+          <div class="inline-flex bg-slate-950 border border-slate-700 rounded-lg p-0.5 text-[10px] font-bold">
+            <button type="button" onclick="setAppLanguage('en')" id="slide-lang-btn-en" class="px-2 py-1 rounded-md transition bg-amber-500 text-slate-950 font-black cursor-pointer">EN</button>
+            <button type="button" onclick="setAppLanguage('hi')" id="slide-lang-btn-hi" class="px-2 py-1 rounded-md transition text-slate-400 hover:text-white cursor-pointer">हिं</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="closeSlideMenu(); promptInstallPWA()" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-amber-300 hover:bg-amber-500/10 flex items-center justify-between transition cursor-pointer mt-1">
+          <span class="flex items-center gap-3">
+            <i class="fa-solid fa-mobile-screen-button w-4 text-amber-400"></i>
+            <span data-i18n="menu_install_app">Install App</span>
+          </span>
+          <span class="text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded font-black uppercase">PWA</span>
+        </button>
+
+        <a href="./PunctureWala.apk" download="PunctureWala-24x7.apk" onclick="closeSlideMenu()" class="w-full text-left px-3 py-2.5 rounded-xl font-bold text-emerald-300 hover:bg-emerald-500/10 flex items-center justify-between transition">
+          <span class="flex items-center gap-3">
+            <i class="fa-solid fa-circle-arrow-down w-4 text-emerald-400"></i>
+            <span data-i18n="menu_download_apk">Download Android APK</span>
+          </span>
+          <span class="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded font-black uppercase">.APK</span>
+        </a>
+      </nav>
+
+      <!-- Drawer Footer / Logout -->
+      <div class="p-3 border-t border-slate-800 bg-slate-950/70 shrink-0">
+        <button type="button" onclick="closeSlideMenu(); logoutUser()" class="w-full bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span data-i18n="menu_logout">Logout</span>
+        </button>
+      </div>
+    </aside>
 
     <!-- User Menu Dropdown -->
     <div id="user-menu-dropdown" class="hidden absolute top-16 right-4 bg-white rounded-2xl shadow-2xl border border-slate-200 z-40 w-60 overflow-hidden">
@@ -1814,6 +1919,128 @@
       </div>
     </div>
 
+    <!-- 🛞 7. STYLED STORE TYRE BOOKING CONFIRMATION MODAL -->
+    <div id="modal-tyre-buy-confirm" onclick="if(event.target===this) closeTyreConfirmModal()" class="hidden fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+      <div class="modal-in bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl w-full max-w-sm text-white shadow-2xl overflow-hidden">
+        <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400"></div>
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-400 flex items-center justify-center text-lg shrink-0">
+              <i class="fa-solid fa-van-shuttle"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 id="tyre-confirm-title" class="text-base font-black text-white leading-tight truncate">Mobile Van Fitting</h3>
+              <p id="tyre-confirm-subtitle" class="text-[11px] text-slate-400 mt-0.5 truncate">Confirm tyre order &amp; doorstep fitment</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeTyreConfirmModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm shrink-0 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-4 space-y-3">
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p id="tyre-confirm-name" class="text-sm font-black text-white leading-snug">Selected Tyre</p>
+              <span id="tyre-confirm-badge" class="inline-block mt-1 text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">24x7 Mobile Van Fitment Included</span>
+            </div>
+            <span id="tyre-confirm-price-pill" class="text-sm font-black text-amber-300 bg-slate-950/90 border border-amber-500/40 px-2.5 py-1 rounded-xl shrink-0">₹0</span>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between text-slate-300">
+              <span id="tyre-confirm-lbl-tyre">Tyre Price</span>
+              <span id="tyre-confirm-price" class="font-bold text-white">₹0</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-300">
+              <span id="tyre-confirm-lbl-visit">Visit &amp; Distance Charges</span>
+              <span id="tyre-confirm-dist-cost" class="font-bold text-white">₹0</span>
+            </div>
+            <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+              <span id="tyre-confirm-lbl-total" class="text-xs font-extrabold text-slate-200">Total Estimated</span>
+              <span id="tyre-confirm-total" class="text-lg font-black text-amber-400">₹0</span>
+            </div>
+          </div>
+
+          <p id="tyre-confirm-note" class="text-[11px] text-slate-400 leading-relaxed flex items-start gap-1.5 px-1">
+            <i class="fa-solid fa-circle-info text-amber-400 mt-0.5 shrink-0"></i>
+            <span>Our mechanic van reaches your location in 15-20 mins with the selected tyre.</span>
+          </p>
+        </div>
+
+        <div class="px-4 pb-4 grid grid-cols-5 gap-2.5">
+          <button type="button" onclick="closeTyreConfirmModal()" class="col-span-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-3 rounded-xl text-xs transition cursor-pointer">
+            <span id="tyre-confirm-btn-cancel">Cancel</span>
+          </button>
+          <button id="btn-confirm-tyre-buy" type="button" onclick="confirmBuyTyreOrder()" class="col-span-3 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-[0.98] text-slate-950 font-black py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition cursor-pointer">
+            <i class="fa-solid fa-circle-check"></i>
+            <span id="tyre-confirm-btn-ok">Yes, Book Now</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 📏 8. STYLED DISTANCE INPUT MODAL -->
+    <div id="modal-distance-prompt" onclick="if(event.target===this) closeDistancePromptModal()" class="hidden fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+      <div class="modal-in bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl w-full max-w-sm text-white shadow-2xl overflow-hidden">
+        <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400"></div>
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <h3 id="dist-modal-title" class="text-base font-black text-white leading-tight">Adjust Distance (KM)</h3>
+            <p id="dist-modal-sub" class="text-[11px] text-slate-400 mt-0.5">Estimate visit charges by distance</p>
+          </div>
+          <button type="button" onclick="closeDistancePromptModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-sm cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="setDistancePreset(2)" class="bg-slate-800 hover:bg-amber-500/20 hover:border-amber-400 border border-slate-700 rounded-xl py-2 text-xs font-extrabold text-slate-200 transition cursor-pointer">2 KM</button>
+            <button type="button" onclick="setDistancePreset(5)" class="bg-slate-800 hover:bg-amber-500/20 hover:border-amber-400 border border-slate-700 rounded-xl py-2 text-xs font-extrabold text-slate-200 transition cursor-pointer">5 KM</button>
+            <button type="button" onclick="setDistancePreset(10)" class="bg-slate-800 hover:bg-amber-500/20 hover:border-amber-400 border border-slate-700 rounded-xl py-2 text-xs font-extrabold text-slate-200 transition cursor-pointer">10 KM</button>
+            <button type="button" onclick="setDistancePreset(15)" class="bg-slate-800 hover:bg-amber-500/20 hover:border-amber-400 border border-slate-700 rounded-xl py-2 text-xs font-extrabold text-slate-200 transition cursor-pointer">15 KM</button>
+          </div>
+          <div class="bg-slate-950 border border-slate-700 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 focus-within:border-amber-400">
+            <i class="fa-solid fa-route text-amber-400 text-sm"></i>
+            <input id="distance-prompt-input" type="number" min="0.5" max="200" step="0.5" onkeydown="if(event.key==='Enter') applyCustomDistance()" class="w-full bg-transparent text-white font-black text-base outline-none" placeholder="4.5" />
+            <span class="text-xs font-extrabold text-slate-400">KM</span>
+          </div>
+        </div>
+        <div class="px-4 pb-4 grid grid-cols-5 gap-2.5">
+          <button type="button" onclick="closeDistancePromptModal()" class="col-span-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+            <span id="dist-modal-btn-cancel">Cancel</span>
+          </button>
+          <button type="button" onclick="applyCustomDistance()" class="col-span-3 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition cursor-pointer">
+            <span id="dist-modal-btn-save">Update Fare</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🔔 9. REUSABLE STYLED CONFIRMATION MODAL -->
+    <div id="modal-custom-confirm" onclick="if(event.target===this) resolveCustomConfirm(false)" class="hidden fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+      <div class="modal-in bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl w-full max-w-sm text-white shadow-2xl overflow-hidden">
+        <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500"></div>
+        <div class="p-5 flex items-start gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-400 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 id="custom-confirm-title" class="text-base font-black text-white leading-tight">Confirm Action</h3>
+            <p id="custom-confirm-message" class="text-xs text-slate-300 mt-1.5 leading-relaxed">Are you sure you want to proceed?</p>
+          </div>
+        </div>
+        <div class="px-4 pb-4 grid grid-cols-5 gap-2.5">
+          <button type="button" onclick="resolveCustomConfirm(false)" class="col-span-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+            <span id="custom-confirm-btn-cancel">Cancel</span>
+          </button>
+          <button type="button" onclick="resolveCustomConfirm(true)" class="col-span-3 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow-lg transition cursor-pointer">
+            <span id="custom-confirm-btn-ok">Yes, Confirm</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- 📱 Apple iPhone Install Popup Guide Modal -->
@@ -1960,6 +2187,10 @@
         menu_install_app: 'ऐप इंस्टॉल करें (Install App)',
         menu_download_apk: 'Android APK डाउनलोड करें',
         menu_logout: 'लॉग आउट',
+        slide_nav_home: 'मैप / मैकेनिक बुक करें',
+        slide_nav_store: 'टायर स्टोर (नया / पुराना)',
+        slide_nav_rates: 'रेट कार्ड व चार्ज',
+        slide_nav_helpline: '24×7 हेल्पलाइन सहायता',
 
         // Ad Call Banner
         banner_emergency_tag: 'इमरजेंसी सहायता',
@@ -2146,6 +2377,10 @@
         menu_install_app: 'Install App (PWA)',
         menu_download_apk: 'Download Android APK (.apk)',
         menu_logout: 'Log Out',
+        slide_nav_home: 'Book Mechanic / Map',
+        slide_nav_store: 'Tyre Store (New & Old)',
+        slide_nav_rates: 'Rate Card & Charges',
+        slide_nav_helpline: '24×7 Helpline Support',
 
         // Ad Call Banner
         banner_emergency_tag: 'EMERGENCY ASSISTANCE',
@@ -2400,6 +2635,16 @@
           lBtnHi.className = 'px-2.5 py-1 rounded-full transition bg-amber-500 text-slate-950 font-black';
           lBtnEn.className = 'px-2.5 py-1 rounded-full transition text-slate-300 hover:text-white';
         }
+      }
+
+      // Update slide menu pill buttons
+      const sBtnHi = document.getElementById('slide-lang-btn-hi');
+      const sBtnEn = document.getElementById('slide-lang-btn-en');
+      if (sBtnHi && sBtnEn) {
+        const sActive = 'px-2 py-1 rounded-md transition bg-amber-500 text-slate-950 font-black cursor-pointer';
+        const sIdle = 'px-2 py-1 rounded-md transition text-slate-400 hover:text-white cursor-pointer';
+        sBtnEn.className = currentLang === 'en' ? sActive : sIdle;
+        sBtnHi.className = currentLang === 'hi' ? sActive : sIdle;
       }
 
       // Translate all DOM elements with [data-i18n]
@@ -3004,7 +3249,7 @@
         avatarCircle.style.background = user.color || '#f59e0b';
       }
 
-      // Menu
+      // Menu & Slide Drawer Profile Sync
       const menuAvatar = document.getElementById('menu-avatar');
       if (menuAvatar) {
         menuAvatar.textContent = user.initials || 'PW';
@@ -3014,6 +3259,20 @@
       if (menuName) menuName.textContent = userName;
       const menuEmail = document.getElementById('menu-email');
       if (menuEmail) menuEmail.textContent = user.email || user.phone || '';
+
+      const slideAvatar = document.getElementById('slide-avatar');
+      if (slideAvatar) {
+        if (user.picture) {
+          slideAvatar.innerHTML = `<img src="${user.picture}" class="w-full h-full rounded-full object-cover" onerror="this.parentElement.textContent='${user.initials || 'PW'}'">`;
+        } else {
+          slideAvatar.textContent = user.initials || 'PW';
+        }
+        slideAvatar.style.background = user.color || '#f59e0b';
+      }
+      const slideName = document.getElementById('slide-user-name');
+      if (slideName) slideName.textContent = userName;
+      const slideContact = document.getElementById('slide-user-contact');
+      if (slideContact) slideContact.textContent = user.phone || user.email || ((typeof currentLang !== 'undefined' && currentLang === 'hi') ? 'लॉगिन है' : 'Signed in');
 
       // ── Restore previously active screen or active live tracking ──
       try {
@@ -3069,10 +3328,21 @@
       const greeting = document.getElementById('header-user-greeting');
       if (greeting) {
         delete greeting.dataset.welcomeLocked;
-        greeting.textContent = 'ऑन-डिमांड ऑन-रोड सहायता';
+        greeting.textContent = (typeof currentLang !== 'undefined' && currentLang === 'hi') ? 'ऑन-डिमांड ऑन-रोड सहायता' : 'On-Demand Roadside Assistance';
       }
       document.getElementById('header-user-avatar').classList.add('hidden');
       document.getElementById('user-menu-dropdown').classList.add('hidden');
+      const sd = document.getElementById('slide-menu-drawer');
+      const so = document.getElementById('slide-menu-overlay');
+      if (sd && sd.classList) {
+        sd.classList.add('-translate-x-full', 'pointer-events-none');
+        sd.classList.remove('translate-x-0');
+        sd.setAttribute('aria-hidden', 'true');
+      }
+      if (so && so.classList) {
+        so.classList.add('hidden', 'opacity-0');
+        so.classList.remove('opacity-100');
+      }
 
       // Show login screen
       const loginScreen = document.getElementById('login-screen');
@@ -3089,6 +3359,72 @@
       // Navigate home
       navigateTo('screen-home');
     }
+
+    // ── Slide Menu Drawer Controls ─────────────────
+    function openSlideMenu() {
+      const drawer = document.getElementById('slide-menu-drawer');
+      const overlay = document.getElementById('slide-menu-overlay');
+      document.getElementById('user-menu-dropdown')?.classList.add('hidden');
+      if (document.getElementById('cust-notif-drawer')) {
+        document.getElementById('cust-notif-drawer').classList.add('hidden');
+      }
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        void overlay.offsetWidth;
+        overlay.classList.remove('opacity-0');
+        overlay.classList.add('opacity-100');
+      }
+      if (drawer) {
+        drawer.classList.remove('-translate-x-full', 'pointer-events-none');
+        drawer.classList.add('translate-x-0');
+        drawer.setAttribute('aria-hidden', 'false');
+      }
+    }
+
+    function closeSlideMenu() {
+      const drawer = document.getElementById('slide-menu-drawer');
+      const overlay = document.getElementById('slide-menu-overlay');
+      if (drawer) {
+        drawer.classList.remove('translate-x-0');
+        drawer.classList.add('-translate-x-full', 'pointer-events-none');
+        drawer.setAttribute('aria-hidden', 'true');
+      }
+      if (overlay) {
+        overlay.classList.remove('opacity-100');
+        overlay.classList.add('opacity-0');
+        setTimeout(() => {
+          if (drawer && drawer.classList.contains('-translate-x-full')) {
+            overlay.classList.add('hidden');
+          }
+        }, 280);
+      }
+    }
+
+    function toggleSlideMenu() {
+      const drawer = document.getElementById('slide-menu-drawer');
+      if (!drawer || drawer.classList.contains('-translate-x-full')) openSlideMenu();
+      else closeSlideMenu();
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeSlideMenu();
+    });
+
+    (function bindSlideDrawerSwipe() {
+      const drawer = document.getElementById('slide-menu-drawer');
+      if (!drawer || typeof drawer.addEventListener !== 'function') return;
+      let startX = null;
+      drawer.addEventListener('touchstart', e => {
+        if (e.touches && e.touches.length === 1) startX = e.touches[0].clientX;
+      }, { passive: true });
+      drawer.addEventListener('touchend', e => {
+        if (startX !== null && e.changedTouches && e.changedTouches.length === 1) {
+          const dx = e.changedTouches[0].clientX - startX;
+          if (dx < -45) closeSlideMenu();
+        }
+        startX = null;
+      }, { passive: true });
+    })();
 
     // ══════════════════════════════════════════════
     //  USER MENU FEATURES: History, Profile, Notifs
@@ -3362,12 +3698,12 @@
       const rawPhone = (document.getElementById('profile-phone-input')?.value || '').trim();
       const defaultVeh = (document.getElementById('profile-vehicle-input')?.value || '').trim().toUpperCase();
 
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
       if (!name) {
-        alert('कृपया अपना नाम दर्ज करें');
+        showToast(isEn ? '⚠️ Please enter your name' : '⚠️ कृपया अपना नाम दर्ज करें', 'error');
         return;
       }
 
-      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
       const phoneDigits = rawPhone ? normalizeClientPhoneDigits(rawPhone) : '';
       if (rawPhone && phoneDigits.length !== 10) {
         showToast(isEn ? '⚠️ Please enter a valid 10-digit mobile number' : '⚠️ कृपया सही 10-अंकों का मोबाइल नंबर दर्ज करें', 'error');
@@ -3896,12 +4232,48 @@
     }
 
     function changeDistancePrompt() {
-      const input = prompt('दूरी बदलें (किलोमीटर में डालें):', currentDistanceKm);
-      if (input && !isNaN(input) && parseFloat(input) > 0) {
-        currentDistanceKm = parseFloat(input);
-        document.getElementById('van-map-bubble').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> वैन ${currentDistanceKm} किमी दूर`;
-        recalculateFare();
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setTxt('dist-modal-title', isEn ? 'Adjust Distance (KM)' : 'दूरी बदलें (किमी में)');
+      setTxt('dist-modal-sub', isEn ? 'Estimate visit charges by distance' : 'विज़िट चार्ज की गणना के लिए दूरी डालें');
+      setTxt('dist-modal-btn-cancel', isEn ? 'Cancel' : 'रद्द करें');
+      setTxt('dist-modal-btn-save', isEn ? 'Update Fare' : 'किराया अपडेट करें');
+      const inputEl = document.getElementById('distance-prompt-input');
+      if (inputEl) {
+        inputEl.value = currentDistanceKm;
+        setTimeout(() => { try { inputEl.focus(); inputEl.select(); } catch (e) {} }, 60);
       }
+      const modal = document.getElementById('modal-distance-prompt');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDistancePromptModal() {
+      const modal = document.getElementById('modal-distance-prompt');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function setDistancePreset(km) {
+      const inputEl = document.getElementById('distance-prompt-input');
+      if (inputEl) inputEl.value = km;
+    }
+
+    function applyCustomDistance() {
+      const inputEl = document.getElementById('distance-prompt-input');
+      const val = parseFloat(inputEl ? inputEl.value : '');
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
+      if (!val || isNaN(val) || val <= 0) {
+        if (typeof showToast === 'function') {
+          showToast(isEn ? '⚠️ Please enter a valid distance in KM' : '⚠️ कृपया सही दूरी (KM) दर्ज करें', 'error');
+        }
+        return;
+      }
+      currentDistanceKm = val;
+      const vanBubble = document.getElementById('van-map-bubble');
+      if (vanBubble) {
+        vanBubble.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ${isEn ? `Van ${currentDistanceKm} km away` : `वैन ${currentDistanceKm} किमी दूर`}`;
+      }
+      recalculateFare();
+      closeDistancePromptModal();
     }
 
     function detectLocation() {
@@ -4814,19 +5186,63 @@
       }
     }
 
+    let pendingTyrePurchase = null;
+
     function buyTyre(tyreName, price) {
-      if (confirm(`क्या आप ${tyreName} (₹${price}) के साथ मोबाइल वैन फिटिंग बुक करना चाहते हैं?`)) {
-        selectedServiceType = 'stepney';
-        const fareInfo = recalculateFare();
-        const totalWithTyre = fareInfo.distanceCost + price;
+      pendingTyrePurchase = { tyreName, price: Number(price) || 0 };
+      const fareInfo = recalculateFare();
+      const distCost = fareInfo && typeof fareInfo.distanceCost === 'number' ? fareInfo.distanceCost : 0;
+      const totalWithTyre = distCost + pendingTyrePurchase.price;
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
 
-        document.getElementById('booking-summary-service').innerText = `${tyreName} (नया टायर)`;
-        document.getElementById('booking-summary-service-cost').innerText = `₹${price}`;
-        document.getElementById('booking-summary-dist-cost').innerText = `₹${fareInfo.distanceCost}`;
-        document.getElementById('booking-summary-total').innerText = `₹${totalWithTyre}`;
-
-        navigateTo('screen-tracking');
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setTxt('tyre-confirm-title', isEn ? 'Mobile Van Fitting' : 'मोबाइल वैन फिटिंग');
+      setTxt('tyre-confirm-subtitle', isEn ? 'Confirm tyre order & doorstep fitment' : 'टायर ऑर्डर और ऑन-स्पॉट फिटिंग कन्फर्म करें');
+      setTxt('tyre-confirm-name', tyreName);
+      setTxt('tyre-confirm-badge', isEn ? '24x7 Mobile Van Fitment Included' : '24x7 मोबाइल वैन फिटिंग शामिल');
+      setTxt('tyre-confirm-price-pill', `₹${pendingTyrePurchase.price}`);
+      setTxt('tyre-confirm-lbl-tyre', isEn ? 'Tyre Price' : 'टायर की कीमत');
+      setTxt('tyre-confirm-price', `₹${pendingTyrePurchase.price}`);
+      setTxt('tyre-confirm-lbl-visit', isEn ? 'Visit & Distance Charges' : 'विज़िट व दूरी चार्ज');
+      setTxt('tyre-confirm-dist-cost', `₹${distCost}`);
+      setTxt('tyre-confirm-lbl-total', isEn ? 'Total Estimated' : 'कुल अनुमानित राशि');
+      setTxt('tyre-confirm-total', `₹${totalWithTyre}`);
+      const noteSpan = document.querySelector('#tyre-confirm-note span');
+      if (noteSpan) {
+        noteSpan.innerText = isEn
+          ? 'Our mechanic van reaches your location in 15-20 mins with the selected tyre.'
+          : 'हमारा मैकेनिक चुने हुए टायर के साथ 15-20 मिनट में आपकी लोकेशन पर पहुंचेगा।';
       }
+      setTxt('tyre-confirm-btn-cancel', isEn ? 'Cancel' : 'रद्द करें');
+      setTxt('tyre-confirm-btn-ok', isEn ? 'Yes, Book Now' : 'हाँ, बुक करें');
+
+      const modal = document.getElementById('modal-tyre-buy-confirm');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeTyreConfirmModal() {
+      const modal = document.getElementById('modal-tyre-buy-confirm');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmBuyTyreOrder() {
+      if (!pendingTyrePurchase) return;
+      const { tyreName, price } = pendingTyrePurchase;
+      closeTyreConfirmModal();
+      selectedServiceType = 'stepney';
+      const fareInfo = recalculateFare();
+      const distCost = fareInfo && typeof fareInfo.distanceCost === 'number' ? fareInfo.distanceCost : 0;
+      const totalWithTyre = distCost + price;
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setTxt('booking-summary-service', isEn ? `${tyreName} (Store Tyre)` : `${tyreName} (नया टायर)`);
+      setTxt('booking-summary-service-cost', `₹${price}`);
+      setTxt('booking-summary-dist-cost', `₹${distCost}`);
+      setTxt('booking-summary-total', `₹${totalWithTyre}`);
+
+      pendingTyrePurchase = null;
+      navigateTo('screen-tracking');
     }
 
     function cancelBookingPrompt() {
@@ -6732,15 +7148,49 @@
       showToast('✅ सभी नोटिफिकेशन पढ़े गए');
     }
 
+    let customConfirmCallback = null;
+
+    function openCustomConfirm(opts = {}, onConfirm = null) {
+      customConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setTxt('custom-confirm-title', opts.title || (isEn ? 'Confirm Action' : 'पुष्टि करें'));
+      setTxt('custom-confirm-message', opts.message || (isEn ? 'Are you sure you want to proceed?' : 'क्या आप आगे बढ़ना चाहते हैं?'));
+      setTxt('custom-confirm-btn-cancel', opts.cancelText || (isEn ? 'Cancel' : 'रद्द करें'));
+      setTxt('custom-confirm-btn-ok', opts.okText || (isEn ? 'Yes, Confirm' : 'हाँ, कन्फर्म करें'));
+      const modal = document.getElementById('modal-custom-confirm');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function resolveCustomConfirm(accepted) {
+      const modal = document.getElementById('modal-custom-confirm');
+      if (modal) modal.classList.add('hidden');
+      const cb = customConfirmCallback;
+      customConfirmCallback = null;
+      if (accepted && typeof cb === 'function') cb();
+    }
+
     function clearAllCustNotifications() {
-      if (!confirm('क्या आप सभी नोटिफिकेशन हटाना चाहते हैं?')) return;
-      custNotifications = [];
-      try {
-        localStorage.removeItem('pw_customer_notifications');
-      } catch (e) {}
-      updateCustNotifBadge();
-      renderCustNotifList();
-      showToast((typeof currentLang === 'undefined' || currentLang !== 'hi') ? '🗑️ Notifications cleared' : '🗑️ सूचनाएं साफ़ की गईं');
+      const isEn = (typeof currentLang === 'undefined' || currentLang !== 'hi');
+      const runClear = () => {
+        custNotifications = [];
+        try {
+          localStorage.removeItem('pw_customer_notifications');
+        } catch (e) {}
+        updateCustNotifBadge();
+        renderCustNotifList();
+        showToast(isEn ? '🗑️ Notifications cleared' : '🗑️ सूचनाएं साफ़ की गईं');
+      };
+      if (document.getElementById('modal-custom-confirm')) {
+        openCustomConfirm({
+          title: isEn ? 'Clear Notifications?' : 'नोटिफिकेशन हटाएं?',
+          message: isEn ? 'Are you sure you want to clear all notifications?' : 'क्या आप सभी नोटिफिकेशन हटाना चाहते हैं?',
+          okText: isEn ? 'Clear All' : 'सभी हटाएं',
+          cancelText: isEn ? 'Cancel' : 'रद्द करें'
+        }, runClear);
+      } else {
+        runClear();
+      }
     }
 
     function renderCustNotifList() {
